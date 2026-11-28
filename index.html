@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>На глаз</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 /* Layout idea: a lab bench. Left, the apparatus on drafting paper; right, the lab notebook with the question, the guess and the verdict. One visual world, single theme by choice. */
 :root{
@@ -27,7 +27,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bench);color:var(--text);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left)}
+body{background:var(--bench);color:var(--text);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
 .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 40px;display:flex;flex-direction:column;gap:18px}
 [hidden]{display:none!important}
 
@@ -54,7 +54,7 @@ body{background:var(--bench);color:var(--text);font:400 16px/1.5 var(--body);-we
 canvas{display:block;width:100%;aspect-ratio:4/3}
 .cap{margin:0;padding:12px 44px;border-top:1px solid var(--rule);font-size:14px;color:var(--muted);min-height:45px}
 .meter{padding:34px 44px 30px;border-top:1px solid var(--rule)}
-@media (max-width:520px){.wrap{padding-left:14px;padding-right:14px}.cap,.readout{padding-left:20px;padding-right:20px}.meter{padding-left:28px;padding-right:28px}th,td{padding:8px 5px;font-size:13px}table{min-width:0}}
+@media (max-width:520px){.cap,.readout{padding-left:20px;padding-right:20px}.meter{padding-left:28px;padding-right:28px}th,td{padding:8px 5px;font-size:13px}table{min-width:0}}
 .track{position:relative;height:14px;background:rgba(176,194,255,.1);border-radius:2px;
   background-image:linear-gradient(90deg,transparent calc(25% - 1px),var(--rule) 25%,transparent calc(25% + 1px),transparent calc(50% - 1px),var(--rule) 50%,transparent calc(50% + 1px),transparent calc(75% - 1px),var(--rule) 75%,transparent calc(75% + 1px))}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hit);opacity:.85;border-radius:2px}
@@ -82,7 +82,6 @@ input[type=range]{width:100%;accent-color:var(--you);height:28px;margin:0}
 .btn:active{transform:translateY(1px)}
 .btn.ghost{background:transparent;color:var(--text);border:1.5px solid var(--rule);font-weight:500}
 :focus-visible{outline:2px solid var(--text);outline-offset:3px}
-.tab,.btn,input[type=range],summary{touch-action:manipulation}
 .running{display:flex;flex-direction:column;gap:14px;color:var(--muted);font-size:15px}
 
 .verdict{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
@@ -120,6 +119,120 @@ td{font-family:var(--mono);font-size:15px}
 td:first-child{font-family:var(--body)}
 td.y{color:var(--you)} td.p{color:var(--hit);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* New-level practice filter and descriptive, non-diagnostic stats */
+.explore-bar{display:flex;align-items:center;gap:11px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:-9px}
+.explore-button{background:transparent;border:1px solid var(--rule);color:var(--text);border-radius:8px;cursor:pointer;min-height:38px;padding:8px 12px;font:600 12px var(--body);touch-action:manipulation}
+.explore-button[aria-pressed="true"]{border-color:var(--hit);color:var(--hit);background:rgba(255,194,51,.07)}
+.insights{padding:14px;border:1px solid var(--rule);border-radius:10px;background:rgba(176,194,255,.045)}
+.insights h2{font:500 15px var(--display);margin:0 0 7px}.insights p{color:var(--muted);font-size:12px;margin:8px 0 0}
+.insights .insight-row{font-size:14px;line-height:1.55;display:flex;gap:10px;justify-content:space-between;padding:5px 0}
+@media(max-width:880px){.explore-bar{margin-top:0;gap:5px}.explore-bar span{display:none}.explore-button{min-height:35px;padding:7px 10px}}
+
+/* Mobile-first controls and Telegram viewport */
+.confirm-overlay{position:fixed;inset:0;z-index:40;background:rgba(3,7,20,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+.confirm-dialog{width:min(100%,380px);background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.confirm-dialog h2{margin:0 0 8px;font:500 20px/1.3 var(--display)}
+.confirm-dialog p{margin:0 0 22px;color:var(--muted);font-size:14px}
+.confirm-actions{display:flex;gap:10px}.confirm-actions .btn{flex:1;text-align:center;padding:14px 9px;font-size:12px}
+
+html{min-height:100%;overscroll-behavior-y:contain}
+body{min-height:100vh;min-height:100dvh}
+.wrap{padding-bottom:max(32px,env(safe-area-inset-bottom,0px))}
+.btn{min-height:46px;touch-action:manipulation}
+input[type=range]{touch-action:pan-y;cursor:pointer}
+@media(max-width:880px){
+ .wrap{gap:12px;padding:12px max(12px,env(safe-area-inset-right,0px)) max(28px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+ .top{gap:8px 12px;display:grid;grid-template-columns:1fr auto;align-items:center}
+ .brand{font-size:19px}.modes{justify-self:end}.tab{padding:9px 8px;font-size:12px;min-height:40px}
+ .steps{grid-column:1;grid-row:2}.steps li{width:24px;height:7px}
+ .total{grid-column:2;grid-row:2;justify-self:end;font-size:12px}.total b{font-size:18px}
+ .board{gap:10px}.ask{padding:0;gap:6px}h1{font-size:clamp(17px,4.6vw,22px);line-height:1.32}
+ .eyebrow{font-size:10px;line-height:1.4}
+ .stage{border-radius:8px}.cap{font-size:12px;min-height:0;padding:8px 12px}
+ .meter{padding:20px 25px 15px}.readout{padding:0 12px 10px;min-height:0;font-size:11px}
+ .mark span{font-size:10px}.ends{margin-top:19px}
+ .guess{position:sticky;bottom:0;z-index:5;background:var(--bench);padding:10px 10px max(10px,env(safe-area-inset-bottom,0px));border:1px solid var(--rule);border-radius:8px;gap:6px;box-shadow:0 -12px 28px rgba(11,20,48,.92)}
+ .guess label{font-size:12px}.guess .num{font-size:clamp(30px,8vw,42px);line-height:1.1}
+ .guess input[type=range]{height:34px;accent-color:var(--you)}
+ .guess .btn{width:100%;align-self:stretch;text-align:center;padding:13px 10px;font-size:12px}
+ .running{gap:10px}.running .btn{width:100%;align-self:stretch}
+ .verdict{gap:7px}.pts{font-size:42px}.word{font-size:13px}
+ .cmp{gap:4px 14px}.cmp dd{font-size:16px}
+ .stack{gap:12px}.note p{font-size:14px}.note .src{font-size:12px}
+ #resultBox{padding-bottom:78px}
+ #resultBox #nextBtn{position:fixed;z-index:10;bottom:max(10px,env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:calc(100% - 24px);max-width:720px;margin:0 auto;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+ .final{padding:16px;gap:14px}.bigscore b{font-size:clamp(46px,13vw,72px)}.rank{font-size:18px}
+ .tablewrap table{min-width:480px}
+}
+@media(max-width:420px) and (max-height:780px){
+ .cap{font-size:11px;line-height:1.3}
+}
+@media(hover:none){.btn:hover{filter:none}}
+
+/* In-round calculation assistant: no separate mode, never replaces the slider */
+.assist-launch{align-self:stretch;background:rgba(255,194,51,.06);color:var(--hit);border:1px solid rgba(255,194,51,.4);border-radius:7px;font:600 13px/1.35 var(--body);padding:12px 15px;min-height:46px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;touch-action:manipulation}
+.assist-launch .assist-small{color:var(--muted);font-weight:400;font-size:11px}
+.assist-launch:active{background:rgba(255,194,51,.13)}
+.assist-hint{font-size:11px;color:var(--muted);line-height:1.4;margin:0}
+.assist-overlay{position:fixed;inset:0;z-index:60;background:rgba(3,8,24,.84);display:flex;align-items:center;justify-content:center;padding:12px max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.assist-sheet{width:min(100%,575px);max-height:min(92dvh,850px);display:flex;flex-direction:column;min-height:0;background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:0 16px 64px rgba(0,0,0,.55);overflow:hidden}
+.assist-top{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:16px 16px 12px;border-bottom:1px solid var(--rule)}
+.assist-top h2{margin:3px 0 0;font:500 19px/1.35 var(--display)}
+.assist-close{flex:none;appearance:none;border:1px solid var(--rule);background:transparent;color:var(--text);border-radius:8px;width:44px;height:44px;font:500 22px var(--body);cursor:pointer}
+.assist-content{padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.assist-task{margin:0;font:600 15px/1.45 var(--body)}
+.assist-stepcount{font:500 11px var(--mono);color:var(--muted)}
+.assist-progress{height:4px;border-radius:4px;background:rgba(176,194,255,.12);overflow:hidden}.assist-progress i{display:block;height:100%;background:var(--hit);transition:width .18s}
+.assist-stepname{margin:0;font:600 15px/1.45 var(--body)}
+.assist-instruction{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+.assist-field{border:1px dashed rgba(255,194,51,.55);background:rgba(0,0,0,.08);border-radius:9px;min-height:83px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.assist-field-label{font:500 11px/1.4 var(--mono);color:var(--muted)}
+.assist-cards{display:flex;align-items:stretch;flex-wrap:wrap;gap:7px}
+.assist-chip{appearance:none;cursor:pointer;touch-action:manipulation;min-height:43px;border-radius:7px;border:1px solid rgba(176,194,255,.35);padding:9px 11px;background:#253866;color:var(--text);font:500 13px/1.4 var(--body);text-align:center;max-width:100%;overflow-wrap:anywhere}
+.assist-chip.chosen{background:var(--hit);border-color:var(--hit);color:#181508}
+.assist-chip:disabled{opacity:.27;cursor:default}
+.assist-ghost{font:13px/1.5 var(--body);color:var(--muted)}
+.assist-feedback{font-size:13px;line-height:1.45;color:var(--muted);min-height:19px;margin:0}
+.assist-feedback.bad{color:#ff9f9f}.assist-feedback.good{color:var(--hit)}
+.assist-interim{background:rgba(255,194,51,.08);border:1px solid rgba(255,194,51,.32);border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.assist-interim strong{color:var(--hit);font:700 27px/1.15 var(--display);overflow-wrap:anywhere}
+.assist-interim p{margin:0;color:var(--text);font-size:13px;line-height:1.45}
+.assist-footer{padding:12px 16px max(14px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);background:var(--paper);display:flex;gap:9px}
+.assist-footer button{flex:1;min-height:48px;border:0;border-radius:6px;background:var(--hit);color:#181508;font:600 13px var(--body);cursor:pointer;padding:11px 10px}
+.assist-footer button:disabled{opacity:.4;cursor:default}
+.assist-footer .assist-secondary{background:transparent;color:var(--text);border:1px solid var(--rule);flex:.65}
+@media(max-width:880px){.assist-overlay{align-items:flex-end;padding-top:max(8px,env(safe-area-inset-top,0px))}.assist-sheet{width:100%;max-height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - 8px);border-radius:14px 14px 8px 8px}.assist-top{padding:12px}.assist-top h2{font-size:17px}.assist-content{padding:12px;gap:10px}.assist-footer{padding:10px 12px max(12px,env(safe-area-inset-bottom,0px))}.assist-chip{font-size:12px;padding:9px 10px}.assist-launch{min-height:43px;padding:10px 12px}}
+
+.assist-chip:not(:disabled){touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.assist-drag-copy{position:fixed;z-index:80;pointer-events:none;opacity:.92;transform:translate(-50%,-65%);box-shadow:0 4px 18px #080e24}
+.assist-drop-active{outline:2px solid var(--hit);outline-offset:2px}
+.assist-before{box-shadow:inset 4px 0 var(--you)}
+.assist-after{box-shadow:inset -4px 0 var(--you)}
+#guessLbl{display:block;font:600 14px var(--body);margin-bottom:32px}
+.track:focus-within{outline:2px solid var(--text);outline-offset:5px}
+#guess{position:absolute;inset:-15px 0 auto;height:44px;z-index:2;opacity:0}
+.track:has(#guess:not([hidden])) .mark.you{transition:none;width:18px;height:26px;top:-6px;margin-left:-9px;border-radius:10px}
+#resultSummary{font:700 clamp(20px,4.8vw,32px)/1.25 var(--display)}
+#initialNote,td small{margin:0;color:var(--muted);font:500 13px/1.4 var(--body)}
+td small{display:block}
+@media(max-width:880px){
+ .guess{position:static;box-shadow:none}
+ .board.review{grid-template-areas:"ask" "ctl" "stage"}
+ .board.review #resultBox{padding-bottom:0}
+ .board.review .stage{margin-bottom:76px}
+ .tablewrap table{display:block;min-width:0}
+ .tablewrap thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .tablewrap tbody{display:grid;gap:8px}
+ .tablewrap tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;border-bottom:1px solid var(--rule);padding:10px 0}
+ .tablewrap td{border:0;padding:0;text-align:left;overflow-wrap:anywhere}
+ .tablewrap td:first-child{grid-area:1/1;font-weight:600}
+ .tablewrap td:nth-child(2){display:none}
+ .tablewrap td:nth-child(3){grid-area:2/1}
+ .tablewrap td:nth-child(4){grid-area:2/2}
+ .tablewrap td:last-child{grid-area:1/2;text-align:right}
+ .tablewrap td[data-label]::before{content:attr(data-label) " ";color:var(--muted);font:500 12px var(--body)}
+}
 </style>
 </head>
 <body>
@@ -130,13 +243,15 @@ td.y{color:var(--you)} td.p{color:var(--hit);font-weight:700}
     <ol class="steps" id="steps" aria-label="Раунды"></ol>
     <div class="total">Счёт <b id="total">0</b> из <span id="maxTotal">12 000</span></div>
   </header>
+  
 
   <main class="board" id="board">
     <section class="stage" aria-label="Эксперимент">
       <div class="sheet"><canvas id="cv" width="1280" height="960"></canvas></div>
       <p class="cap" id="cap"></p>
       <div class="meter">
-        <div class="track">
+        <label for="guess" id="guessLbl">Ваш прогноз вероятности</label>
+        <div class="track"><input type="range" id="guess" min="0" max="100" step="1" value="50">
           <div class="fill" id="fill"></div>
           <div class="band" id="band" hidden></div>
           <div class="mark you" id="youMark"><span id="youLbl">вы 50%</span></div>
@@ -154,9 +269,9 @@ td.y{color:var(--you)} td.p{color:var(--hit);font-weight:700}
       </div>
 
       <div class="guess" id="guessBox">
-        <label for="guess" id="guessLbl">Ваш прогноз вероятности</label>
-        <div class="num"><span id="guessNum">50</span><span id="guessUnit">%</span></div>
-        <input type="range" id="guess" min="0" max="100" step="1" value="50">
+        
+        
+        <button class="assist-launch" id="assistLaunch" type="button" hidden aria-haspopup="dialog"><span>🧮 Помочь посчитать <span class="assist-small">· по шагам</span></span><span aria-hidden="true">›</span></button>
         <button class="btn" id="runBtn" type="button">Запустить 10 000 попыток</button>
       </div>
 
@@ -166,6 +281,7 @@ td.y{color:var(--you)} td.p{color:var(--hit);font-weight:700}
       </div>
 
       <div class="stack" id="resultBox" hidden>
+        <strong id="resultSummary" tabindex="-1"></strong><p id="initialNote" hidden></p>
         <div class="verdict"><span class="pts" id="pts">+0</span><span class="word" id="word"></span></div>
         <dl class="cmp">
           <dt>Вы</dt><dd class="y" id="cYou"></dd>
@@ -184,12 +300,40 @@ td.y{color:var(--you)} td.p{color:var(--hit);font-weight:700}
     <p class="eyebrow">Итог партии</p>
     <div class="bigscore"><b id="finalScore">0</b><span>из <span id="finalMax">12 000</span></span></div>
     <p class="rank" id="rank"></p>
+    <div class="insights" id="insights" hidden><h2>Как сработала интуиция</h2><div id="insightLines"></div><p>В сводку входят задания с указанной темой и самостоятельной оценкой. При использовании помощника учитывается прогноз до его открытия.</p></div>
     <p class="more" id="moreNote">В игре 34 уровня: 12 лёгких, 12 средних и 10 сложных. Партия идёт двумя волнами: лёгкий, средний, сложный.</p>
     <div class="tablewrap"><table>
-      <thead><tr><th>Событие</th><th>Сложность</th><th>Вы</th><th>Точно</th><th>Очки</th></tr></thead>
+      <thead><tr><th>Событие</th><th>Сложность</th><th>Вы</th><th>Ориентир</th><th>Очки</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
-    <button class="btn" id="againBtn" type="button">Сыграть ещё раз</button>
+    <button class="btn" id="againBtn" type="button">Ещё партия · все уровни</button>
+    <button class="btn ghost" id="newOnlyBtn" type="button">Сыграть только новые</button>
+  </section>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay" hidden role="presentation">
+  <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 id="confirmTitle">Сменить режим?</h2>
+    <p id="confirmText">Текущая партия сохранится. Вы сможете вернуться к ней позже.</p>
+    <div class="confirm-actions"><button class="btn ghost" id="confirmCancel" type="button">Отмена</button><button class="btn" id="confirmOK" type="button">Сменить</button></div>
+  </div>
+</div>
+
+<div class="assist-overlay" id="assistOverlay" hidden>
+  <section class="assist-sheet" role="dialog" aria-modal="true" aria-labelledby="assistTitle">
+    <div class="assist-top"><div><p class="eyebrow">ПОМОЩНИК В ЭТОМ РАУНДЕ</p><h2 id="assistTitle">Калькулятор по шагам</h2></div><button type="button" class="assist-close" id="assistClose" aria-label="Закрыть калькулятор">×</button></div>
+    <div class="assist-content">
+      <p class="assist-task" id="assistTask"></p>
+      <div class="assist-stepcount" id="assistStepCount">Шаг 1 из 1</div>
+      <div class="assist-progress"><i id="assistProgress"></i></div>
+      <h3 class="assist-stepname" id="assistStepName"></h3>
+      <p class="assist-instruction">Перетащи фрагменты в поле или выбери их нажатием. В поле их можно переставить. Чтобы убрать фрагмент, нажми на него или верни вниз. Один фрагмент лишний.</p>
+      <div class="assist-field"><div class="assist-field-label">СОБРАННОЕ ВЫЧИСЛЕНИЕ</div><div class="assist-cards" id="assistChosen"></div></div>
+      <div class="assist-field-label">ФРАГМЕНТЫ</div><div class="assist-cards" id="assistPool"></div>
+      <p class="assist-feedback" id="assistFeedback" role="status" aria-live="polite"></p>
+      <div class="assist-interim" id="assistInterim" hidden><span class="assist-field-label" id="assistResultLabel">ПРОМЕЖУТОЧНЫЙ РЕЗУЛЬТАТ</span><strong id="assistResult"></strong><p id="assistResultNote"></p></div>
+    </div>
+    <div class="assist-footer"><button type="button" class="assist-secondary" id="assistReset">Заново</button><button type="button" id="assistCheck">Посчитать шаг</button><button type="button" id="assistContinue" hidden>Следующий шаг</button><button type="button" id="assistUse" hidden>Поставить на ползунок</button></div>
   </section>
 </div>
 
@@ -218,7 +362,17 @@ function galtonPos(r, p) {
 
 const TINT = 'rgba(176,194,255,.14)';
 let FS = 1;
-const rnd = n => Math.floor(Math.random() * n);
+// Replay only scene construction. Simulation trials and party draws stay independent.
+let sceneRandom = Math.random;
+function initGauge(level, state, seed) {
+  let value = seed >>> 0;
+  sceneRandom = () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+  try { level.init(state); } finally { sceneRandom = Math.random; }
+}
+const rnd = n => Math.floor(sceneRandom() * n);
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function tallyInit(S) { S.tally = new Uint8Array(TALLY); S.c = 0; S.last = null; }
 function tallyCommit(S, r) { S.tally[S.c % TALLY] = r.hit ? 2 : 1; S.c++; S.last = r; }
@@ -375,8 +529,8 @@ function seq(o) {
       if (o.scene) o.scene(g, r, q, done);
       else if (r) drawTokens(g, o.items(r, q), o, q, done, false);
       else drawTokens(g, o.items(S.demo, 0), o, 0, false, true);
-      if (r && done) statusLine(g, o.status(r), r.hit ? C.hit : C.miss);
-      drawTally(g, S, o.unit);
+      if (r && done && !o.new2026) statusLine(g, o.status(r), r.hit ? C.hit : C.miss);
+      if (!o.new2026) drawTally(g, S, o.unit);
     }
   }, o);
 }
@@ -393,6 +547,70 @@ function rouletteExact(n, L) {
 const ARTIST = ['#4a63d8', '#2d8f86', '#8656c9', '#b65a7a', '#5b6c96'];
 const ROUL = ['#2fa66a', '#e0484f', '#04060d'];
 const onCircle = (a, R, cx, cy) => [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+
+
+// Add-on scenes: all drawn locally on Canvas, no third-party artwork.
+const choose = (n,k) => { let v=1;k=Math.min(k,n-k);for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return Math.round(v); };
+const coinBox=(g,x,y,s,face,glow=false)=>{g.save();g.translate(x,y);DRAW.coin(g,s,s,{v:face?1:0},1);if(glow){g.strokeStyle=C.hit;g.lineWidth=3;g.beginPath();g.arc(0,0,s*.55,0,TAU);g.stroke();}g.restore();};
+const sceneLabel=(g,t,x,y,size=15,col=C.ink)=>{g.font=`600 ${size}px "Golos Text",sans-serif`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y);};
+function addedScene(g,r,q,done,id){
+  const visible=!!r&&done, yellow=C.hit, blue=C.miss;
+  if(id==='coins'){
+    sceneLabel(g,'ТРИ НЕЗАВИСИМЫХ БРОСКА',320,45,17,C.line);
+    for(let i=0;i<3;i++)coinBox(g,185+i*135,172,92,r?.a[i]??(i%2),visible&&r?.a[i]===1);
+    sceneLabel(g,r?(visible?'Орлов: '+r.a.reduce((a,b)=>a+b,0):'Монеты подбрасываются…'):'Ровно два орла из трёх?',320,276,18,visible?(r.hit?yellow:blue):C.ink);
+  } else if(id==='socks'){
+    sceneLabel(g,'4 ЧЁРНЫХ + 4 БЕЛЫХ НОСКА',320,50,17,C.line);
+    g.fillStyle='#27386d';rrect(g,128,100,384,174,18);g.fill();
+    for(let i=0;i<8;i++){let c=i<4?'#faf6ee':'#495c9f';g.fillStyle=c;rrect(g,153+i*44,156,30,66,9);g.fill();g.fillRect(153+i*44,209,39,16);}
+    if(r){for(let i=0;i<2;i++){const c=r.s[i]===0?'#f8f5e9':'#536ab0';g.fillStyle=c;rrect(g,264+i*84,311,37,75,10);g.fill();g.fillRect(264+i*84,370,48,18);}sceneLabel(g,visible?(r.hit?'ОДИН ЦВЕТ':'РАЗНЫЕ ЦВЕТА'):'Достаём два носка…',320,427,16,visible?(r.hit?yellow:blue):C.ink)}
+  } else if(id==='alarms'){
+    sceneLabel(g,'НЕИСПРАВНОСТИ НЕЗАВИСИМЫ',320,60,16,C.line);
+    for(let i=0;i<2;i++){let x=225+i*190,y=214;g.strokeStyle=C.line;g.lineWidth=9;g.beginPath();g.arc(x,y,77,0,TAU);g.stroke();g.strokeStyle=C.ink;g.lineWidth=5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-44);g.moveTo(x,y);g.lineTo(x+36,y+14);g.stroke();if(r){sceneLabel(g,visible?(r.fail[i]?'НЕ ЗВЕНИТ':'ЗВЕНИТ'):'…',x,330,13,visible?(r.fail[i]?yellow:blue):C.muted);}}
+    sceneLabel(g,visible?(r.hit?'ОБА НЕ ЗАЗВОНИЛИ':'ХОТЯ БЫ ОДИН СРАБОТАЛ'):'Каждый может подвести…',320,420,15,visible?(r.hit?yellow:blue):C.line);
+  } else if(id==='pin'){
+    sceneLabel(g,'ЧЕТЫРЁХЗНАЧНЫЙ PIN',320,50,18,C.line);
+    const digits=r?.ds??[0,0,0,0];
+    for(let i=0;i<4;i++){const x=106+i*110;g.fillStyle=visible?(r.hit?'#253d64':'#4a2c56'):'#263866';rrect(g,x,126,92,125,11);g.fill();sceneLabel(g,visible?String(digits[i]):'?',x+46,188,51,visible?(r.hit?yellow:C.ink):C.dim);}
+    sceneLabel(g,visible?(r.hit?'ВСЕ ЦИФРЫ УНИКАЛЬНЫ':'ЕСТЬ ПОВТОР'):'Цифры от 0 до 9',320,327,17,visible?(r.hit?yellow:blue):C.line);
+  } else if(id==='cafe'){
+    sceneLabel(g,'ДВА СЛУЧАЙНЫХ ВРЕМЕНИ ПРИХОДА',320,40,15,C.line);
+    for(let j=0;j<2;j++){const y=161+j*120;g.strokeStyle=C.line;g.lineWidth=3;g.beginPath();g.moveTo(96,y);g.lineTo(544,y);g.stroke();for(let m=0;m<=60;m+=10){let x=96+m*448/60;g.fillStyle=C.dim;g.fillRect(x-1,y-6,2,12);if(j===1)sceneLabel(g,`${m} мин`,x,y+24,10,C.muted);}sceneLabel(g,j?'Друг 2':'Друг 1',85,y-39,13,C.ink);if(r){let t=j?r.b:r.a,x=96+t*448/60;g.strokeStyle=j?blue:yellow;g.lineWidth=7;g.beginPath();g.moveTo(x,y-14);g.lineTo(Math.min(544,x+448/6),y-14);g.stroke();g.beginPath();g.arc(x,y,8,0,TAU);g.fillStyle=j?blue:yellow;g.fill();}}
+    sceneLabel(g,visible?(r.hit?'ВСТРЕТИЛИСЬ':'РАЗМИНУЛИСЬ'):'Каждый ждёт 10 минут',320,415,18,visible?(r.hit?yellow:blue):C.ink);
+  } else if(id==='lights'){
+    sceneLabel(g,'ТРИ НЕЗАВИСИМЫХ СВЕТОФОРА',320,48,17,C.line);
+    for(let i=0;i<3;i++){let x=182+i*139;g.fillStyle='#243457';rrect(g,x-33,105,66,170,12);g.fill();let red=r?.a[i];for(let j=0;j<3;j++){g.fillStyle=j===0?(red?'#ff555e':'#633543'):j===1?(!red?'#e9d348':'#554a3a'):'#334862';g.beginPath();g.arc(x,138+j*49,17,0,TAU);g.fill();}}g.save();g.translate(320,343);carIcon(g,116);g.restore();sceneLabel(g,visible?(r.hit?'КРАСНЫХ — '+r.a.filter(Boolean).length:'МЕНЬШЕ ДВУХ КРАСНЫХ'):'Остановки на красный свет',320,436,16,visible?(r.hit?yellow:blue):C.line);
+  } else if(id==='penalty'||id==='match'){
+    sceneLabel(g,id==='penalty'?'ПЯТЬ ПЕНАЛЬТИ':'МАТЧ ДО ТРЁХ ПОБЕД',320,52,18,C.line);
+    g.strokeStyle=C.line;g.lineWidth=5;g.strokeRect(95,102,450,178);for(let i=1;i<6;i++){g.beginPath();g.moveTo(95+i*75,102);g.lineTo(95+i*75,280);g.stroke();}
+    const a=r?.a??[];for(let i=0;i<5;i++){let x=122+i*93;g.beginPath();g.arc(x,210,21,0,TAU);g.fillStyle=a[i]==null?'#26365e':a[i]?yellow:blue;g.fill();sceneLabel(g,a[i]==null?'?':a[i]?'✓':'×',x,210,21,INKD);}
+    sceneLabel(g,visible?(r.hit?'ПОБЕДА!':'НЕ ХВАТИЛО ПОБЕД'):'Шансы независимы',320,377,17,visible?(r.hit?yellow:blue):C.line);
+  } else if(id==='lottery'){
+    sceneLabel(g,'БИЛЕТ: 6 ЧИСЕЛ ИЗ 49',320,43,17,C.line);
+    for(let i=0;i<7;i++)for(let j=0;j<7;j++){let v=i*7+j+1,x=139+j*61,y=92+i*44,selected=v<=6,got=!!r?.win.includes(v);g.fillStyle=selected?(got?'#946823':'#3d528b'):'#24365a';rrect(g,x,y,46,35,6);g.fill();sceneLabel(g,String(v),x+23,y+18,15,selected?(got?yellow:C.ink):C.muted);}
+    sceneLabel(g,visible?(r.hit?'РОВНО ТРИ УГАДАНЫ':`СОВПАДЕНИЙ: ${r.matches}`):'Жёлтым появятся совпадения',320,445,14,visible?(r.hit?yellow:blue):C.line);
+  } else if(id==='boxes'){
+    sceneLabel(g,'СЛУЧАЙНАЯ ШКАТУЛКА И ЗОЛОТАЯ МОНЕТА',320,48,15,C.line);
+    for(let i=0;i<3;i++){let x=116+i*171;g.fillStyle='#725235';rrect(g,x,123,129,145,12);g.fill();g.strokeStyle=i===r?.box?yellow:C.line;g.lineWidth=i===r?.box?5:2;g.strokeRect(x+2,125,125,141);sceneLabel(g,'?',x+64,188,44,C.ink);}if(r){coinBox(g,320,359,73,1);sceneLabel(g,visible?(r.hit?'ВТОРАЯ — ЗОЛОТО':'ВТОРАЯ — СЕРЕБРО'):'Первая монета золотая',320,425,16,visible?(r.hit?yellow:blue):C.ink);}
+  } else if(id==='streak'){
+    sceneLabel(g,'ПОСЛЕ ПЯТИ ОРЛОВ ПОДРЯД…',320,56,18,C.line);
+    for(let i=0;i<6;i++)coinBox(g,105+i*85,202,62,i<5?1:(r?.hit?1:0),i===5&&visible);
+    sceneLabel(g,'1',105,274,11,C.muted);sceneLabel(g,'2',190,274,11,C.muted);sceneLabel(g,'3',275,274,11,C.muted);sceneLabel(g,'4',360,274,11,C.muted);sceneLabel(g,'5',445,274,11,C.muted);sceneLabel(g,'6-й',530,274,11,C.hit);
+    sceneLabel(g,visible?(r.hit?'СНОВА ОРЁЛ':'ВЫПАЛА РЕШКА'):'Что покажет следующая монета?',320,376,17,visible?(r.hit?yellow:blue):C.ink);
+  } else if(id==='conjunction'){
+    sceneLabel(g,'УСЛОВНАЯ ДОЛЯ В ДВУХ ГРУППАХ',320,42,16,C.line);
+    for(let i=0;i<10;i++)for(let j=0;j<10;j++){let v=i*10+j,x=99+j*46,y=85+i*31;g.fillStyle=v<12?'#ffc233':v<40?'#4267a3':'#25365c';g.fillRect(x,y,33,24);}
+    sceneLabel(g,'Художники и волонтёры: 12',320,419,14,C.hit);
+    if(r)sceneLabel(g,visible?(r.hit?'ПОПАЛ В ОБЕ ГРУППЫ':'НЕ ОБЕ ГРУППЫ'):'Каждый квадрат — один житель',320,460,14,visible?(r.hit?yellow:blue):C.muted);
+  } else if(id==='simpson'){
+    sceneLabel(g,'ПАРАДОКС ОБЪЕДИНЕНИЯ ГРУПП',320,39,16,C.line);
+    sceneLabel(g,'КЛИНИКА A',175,104,16,C.ink);sceneLabel(g,'КЛИНИКА Б',466,104,16,C.ink);
+    const bar=(x,y,success,total,lab)=>{g.fillStyle='#263960';rrect(g,x,y,206,50,7);g.fill();g.fillStyle=yellow;g.fillRect(x,y,206*success/total,50);sceneLabel(g,lab,x+103,y+25,14,INKD);};
+    bar(70,139,9,10,'9 из 10 — лёгкие');bar(70,214,30,100,'30 из 100 — сложные');bar(368,139,80,100,'80 из 100 — лёгкие');bar(368,214,2,10,'2 из 10 — сложные');
+    sceneLabel(g,'В обеих группах доля А выше, но общая доля Б выше.',320,324,13,C.muted);
+    sceneLabel(g,visible?(r.hit?'ПАЦИЕНТ КЛИНИКИ А ВЫЗДОРОВЕЛ':'НЕ ВЫЗДОРОВЕЛ'):'Выбираем случайного пациента клиники А',320,414,14,visible?(r.hit?yellow:blue):C.ink);
+  }
+}
 
 const EVENTS = [
 {
@@ -967,6 +1185,34 @@ seq({
   items: (r, p) => [{kind: 'hand', g: r.a, lp: 1, cap: ['камень', 'ножницы', 'бумага'][r.a]}, {kind: 'hand', g: r.b, lp: (p - .45) / .3, cap: p < .45 ? 'второй игрок' : ['камень', 'ножницы', 'бумага'][r.b], hl: r.hit ? 1 : 2}],
   status: r => r.hit ? 'Ничья' : 'Есть победитель'
 })
+,
+seq({name:'Два орла из трёх', new2026:true, tag:'Ловушка интуиции', scene:(g,r,p,done)=>addedScene(g,r,p,done,'coins'),slowMs:1100,unit:'ОДИН КВАДРАТ — ТРИ БРОСКА',exact:3/8,
+question:'Три честные монеты бросают одновременно. С какой вероятностью ровно две выпадут орлом?',why:'Ровно два орла получаются в трёх сочетаниях: ООР, ОРО и РОО. Всего равновероятных последовательностей восемь.',fact:'Такие числа успехов в независимых испытаниях описываются биномиальным распределением. Важно учитывать не только шанс двух орлов, но и то, сколько существует порядков бросков.',srcName:'NIST, Binomial Distribution',srcUrl:'https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm',trial(){const a=Array.from({length:3},()=>rnd(2));return {a,hit:a.reduce((x,y)=>x+y,0)===2}},status:r=>r.hit?'Ровно два орла':'Другое число орлов'}),
+seq({name:'Носки в темноте',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'socks'),slowMs:1050,unit:'ОДИН КВАДРАТ — ДВА НОСКА',exact:3/7,
+question:'В ящике 4 белых и 4 чёрных носка. Вы достаёте два без возвращения. Какова вероятность одинакового цвета?',why:'После первого носка остаются семь. Из них три такого же цвета. Вероятность 3/7, а не 1/2.',fact:'При выборе без возвращения события зависимы: первый выбор меняет состав ящика. Это типичная модель гипергеометрического распределения.',srcName:'Wolfram MathWorld, Hypergeometric Distribution',srcUrl:'https://mathworld.wolfram.com/HypergeometricDistribution.html',trial(){const a=shuffle([0,0,0,0,1,1,1,1].slice());return{s:a.slice(0,2),hit:a[0]===a[1]}},status:r=>r.hit?'Одинаковый цвет':'Разные цвета'}),
+seq({name:'Два будильника',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'alarms'),slowMs:1100,unit:'ОДИН КВАДРАТ — ОДНО УТРО',exact:.01,
+question:'Каждый из двух независимых будильников не срабатывает в 10% случаев. Каков шанс, что в одно утро не сработают оба?',why:'Если отказы независимы, оба совпадут с вероятностью 0,1 × 0,1 = 0,01. Шанс хотя бы одного отказа — совершенно другой.',fact:'Произведение вероятностей применимо только при независимых отказах. Если оба будильника используют одну розетку или телефон, общий сбой разрушает эту предпосылку.',srcName:'NIST, Binomial Distribution',srcUrl:'https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm',trial(){let fail=[Math.random()<.1,Math.random()<.1];return{fail,hit:fail.every(Boolean)}},status:r=>r.hit?'Оба подвели':'Хотя бы один сработал'}),
+seq({name:'PIN без повторов',new2026:true,tag:'Удивительные масштабы',scene:(g,r,p,done)=>addedScene(g,r,p,done,'pin'),slowMs:1100,unit:'ОДИН КВАДРАТ — ОДИН PIN',exact:10*9*8*7/10000,
+question:'Случайно генерируют PIN из четырёх цифр 0–9, включая начальный ноль. Какова вероятность, что все четыре цифры разные?',why:'Первую цифру можно взять любую; далее подходят 9, 8 и 7 из 10. Получаем 10×9×8×7 / 10⁴.',fact:'Даже короткие случайные коды часто содержат повторения — это нормально. «На вид случайная» последовательность совсем не обязана состоять из неповторяющихся символов.',srcName:'NIST, Basic Probability Models',srcUrl:'https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm',trial(){const ds=Array.from({length:4},()=>rnd(10));return{ds,hit:new Set(ds).size===4}},status:r=>r.hit?'Без повторов':'Есть повтор'}),
+seq({name:'Встреча в кафе',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'cafe'),slowMs:1250,unit:'ОДИН КВАДРАТ — ОДНА ВСТРЕЧА',exact:11/36,
+question:'Два друга независимо приходят в любое время с 15:00 до 16:00 и ждут друг друга 10 минут. Каков шанс встретиться?',why:'Каждая пара времен — точка в квадрате 60×60. Встретятся, когда разница не превышает 10 минут. За пределами полосы остаются два треугольника 50×50.',fact:'Это геометрическая вероятность: область благоприятных пар времен занимает 11/36 квадрата. Такой пример разбирается в учебных лекциях Stanford CS109.',srcName:'Stanford University, CS109: The Joy of Meetings',srcUrl:'https://web.stanford.edu/class/archive/cs/cs109/cs109.1208/lectures/16_cont_joint_i.pdf',trial(){const a=Math.random()*60,b=Math.random()*60;return{a,b,hit:Math.abs(a-b)<=10}},status:r=>r.hit?'Встретились':'Разминулись'}),
+seq({name:'Три светофора',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'lights'),slowMs:950,unit:'ОДИН КВАДРАТ — ОДИН МАРШРУТ',exact:3*.4*.4*.6+Math.pow(.4,3),
+question:'На пути три независимых светофора. На каждом вероятность красного сигнала 40%. Каков шанс остановиться минимум на двух?',why:'Нужны ровно два красных (три возможных расположения) или все три красных: 3×0,4²×0,6 + 0,4³.',fact:'В реальном городе светофоры часто синхронизированы. Здесь независимость указана намеренно: без неё умножение вероятностей не было бы верным.',srcName:'OpenStax, Binomial Distribution',srcUrl:'https://openstax.org/books/introductory-statistics-2e/pages/4-3-binomial-distribution',trial(){const a=Array.from({length:3},()=>Math.random()<.4);return{a,hit:a.filter(Boolean).length>=2}},status:r=>r.hit?'Две или три остановки':'Не больше одной'}),
+seq({name:'Серия пенальти',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'penalty'),slowMs:1300,unit:'ОДИН КВАДРАТ — ПЯТЬ УДАРОВ',exact:5*Math.pow(.7,4)*.3+Math.pow(.7,5),
+question:'Футболист забивает каждый из пяти независимых пенальти с вероятностью 70%. Каков шанс забить не меньше четырёх?',why:'Либо ровно четыре гола (5 вариантов расположения одного промаха), либо все пять: 5×0,7⁴×0,3 + 0,7⁵.',fact:'В математической модели удары независимы. Настоящие серии пенальти могут зависеть от опыта, усталости и решений вратаря: 70% здесь — условие задачи, а не универсальная футбольная статистика.',srcName:'NIST, Binomial Distribution',srcUrl:'https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm',trial(){const a=Array.from({length:5},()=>Math.random()<.7);return{a,hit:a.filter(Boolean).length>=4}},status:r=>r.hit?'Не менее четырёх голов':'Меньше четырёх'}),
+seq({name:'Победа в матче',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'match'),slowMs:1200,unit:'ОДИН КВАДРАТ — МАТЧ ДО ТРЁХ ПОБЕД',exact:10*Math.pow(.6,3)*Math.pow(.4,2)+5*Math.pow(.6,4)*.4+Math.pow(.6,5),
+question:'Игрок выигрывает независимую партию с вероятностью 60%. Матч до трёх побед. Каков шанс выиграть весь матч?',why:'Победа в матче эквивалентна минимум трём победам в пяти независимых партиях, даже если матч закончился раньше. Складываем случаи 3, 4 и 5 побед.',fact:'Шанс выиграть матч выше шанса победить одну партию: серия усиливает преимущество более сильного игрока, если матчи независимы и сила игроков неизменна.',srcName:'OpenStax, Binomial Distribution',srcUrl:'https://openstax.org/books/introductory-statistics-2e/pages/4-3-binomial-distribution',trial(){const a=[];let wins=0,losses=0;while(wins<3&&losses<3){let v=Math.random()<.6;a.push(v);v?wins++:losses++;}return{a,hit:wins===3}},status:r=>r.hit?'Победа в матче':'Поражение в матче'}),
+seq({name:'Лотерея: три совпадения',new2026:true,tag:'Удивительные масштабы',scene:(g,r,p,done)=>addedScene(g,r,p,done,'lottery'),slowMs:1500,unit:'ОДИН КВАДРАТ — ОДИН ТИРАЖ',exact:choose(6,3)*choose(43,3)/choose(49,6),
+question:'Вы отметили 6 чисел из 49. В тираже случайно выбирают 6 чисел без повторений. Каков шанс угадать ровно три?',why:'Из своих шести чисел выбираем три совпавших, а из 43 остальных — три несовпавших: C(6,3)×C(43,3)/C(49,6).',fact:'Количество совпадений в лотерее «6 из 49» описывается гипергеометрическим распределением. Вероятности ровно трёх и хотя бы трёх совпадений — разные.',srcName:'Wolfram MathWorld, Hypergeometric Distribution',srcUrl:'https://mathworld.wolfram.com/HypergeometricDistribution.html',trial(){const w=new Set();while(w.size<6)w.add(1+rnd(49));const win=[...w],matches=win.filter(v=>v<=6).length;return{win,matches,hit:matches===3}},status:r=>r.hit?'Ровно три совпадения':r.matches+' совпадений'}),
+seq({name:'Три шкатулки',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'boxes'),slowMs:1400,unit:'ОДИН КВАДРАТ — ОДНА ЗОЛОТАЯ МОНЕТА',exact:2/3,
+question:'Есть шкатулки ЗЗ, СС и ЗС (золото и серебро). Случайно выбрали шкатулку и монету. Она золотая. Каков шанс, что вторая монета тоже золотая?',why:'Увидеть золотую монету можно тремя равновозможными способами: две золотые из ЗЗ и одна из ЗС. В двух из трёх случаев вторая тоже золотая.',fact:'Это классический пример условной вероятности. После наблюдения золотой монеты исходы «шкатулка ЗЗ» и «шкатулка ЗС» не равновероятны.',srcName:'Grinstead & Snell, Introduction to Probability, Conditional Probability',srcUrl:'https://chance.dartmouth.edu/teaching_aids/books_articles/probability_book/Chapter4.pdf',trial(){let box,coin;do{box=rnd(3);coin=rnd(2)}while(box===1||(box===2&&coin===1));return{box,hit:box===0}},status:r=>r.hit?'Вторая тоже золотая':'Вторая серебряная'}),
+seq({name:'После пяти орлов',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'streak'),slowMs:950,unit:'ОДИН КВАДРАТ — ШЕСТОЙ БРОСОК',exact:.5,
+question:'Честная монета уже пять раз подряд дала орла. Какова вероятность, что шестой бросок снова будет орлом?',why:'Результат очередного независимого броска не зависит от первых пяти. Поэтому шанс орла всё равно 50%, даже после длинной серии.',fact:'В 1913 году в казино Монте-Карло на рулетке выпала длинная серия чёрного. Наблюдатели ожидали, что теперь «обязательно» выпадет красное. Это знаменитая иллюстрация ошибки игрока.',srcName:'The Medical Journal of Australia, The Monte Carlo fallacy (2011)',srcUrl:'https://www.mja.com.au/journal/2011/195/7/monte-carlo-fallacy',trial(){const hit=Math.random()<.5;return{hit}},status:r=>r.hit?'Снова орёл':'Выпала решка'}),
+seq({name:'Сочетание признаков',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'conjunction'),slowMs:1050,unit:'ОДИН КВАДРАТ — ОДИН ЖИТЕЛЬ',exact:.4*.3,
+question:'В вымышленном городе 40% жителей — художники. Среди художников 30% занимаются волонтёрством. Каков шанс, что случайный житель и художник, и волонтёр?',why:'Нужно умножить вероятность быть художником на долю волонтёров среди художников: 0,4×0,3 = 0,12. Вероятность сочетания не выше вероятности каждого отдельного признака.',fact:'Тверски и Канеман показали в 1983 году: люди нередко оценивают сочетание событий как более вероятное, чем одно из них. Классическая задача известна как «Линда». Числа 40% и 30% здесь учебные, не из эксперимента.',srcName:'Tversky & Kahneman, The Conjunction Fallacy in Probability Judgment (1983)',srcUrl:'https://pages.ucsd.edu/~cmckenzie/TverskyKahneman1983PsychRev.pdf',trial(){const a=Math.random()<.4,b=a&&Math.random()<.3;return{hit:!!b}},status:r=>r.hit?'Оба признака':'Не оба признака'}),
+seq({name:'Парадокс Симпсона',new2026:true,tag:'Ловушка интуиции',scene:(g,r,p,done)=>addedScene(g,r,p,done,'simpson'),slowMs:950,unit:'ОДИН КВАДРАТ — ОДИН ПАЦИЕНТ',exact:39/110,
+question:'В вымышленной клинике А выздоровели 9 из 10 лёгких и 30 из 100 сложных пациентов. Каков шанс выздоровления случайного пациента А из этой группы 110 человек?',why:'Складываем выздоровевших: 9+30=39. Всего пациентов 10+100=110. Хотя А успешнее Б в каждой категории тяжести (90% против 80%, 30% против 20%), доля А в целом ниже: состав пациентов разный.',fact:'«Парадокс Симпсона» — обращение статистического сравнения после объединения групп. Исследование поступления в Беркли (Bickel, Hammel & O’Connell, 1975) стало известным реальным примером. Все числа о клиниках здесь вымышленные.',srcName:'Stanford Encyclopedia of Philosophy, Simpson’s Paradox',srcUrl:'https://plato.stanford.edu/entries/paradox-simpson/',trial(){let i=rnd(110);return{hit:i<9||(i>=10&&i<40)}},status:r=>r.hit?'Выздоровел':'Не выздоровел'})
+
 ];
 
 const M0 = ['Здесь нет формулы: это частота из эксперимента, а не расчёт.'];
@@ -1019,6 +1265,25 @@ const HINTS = {
 '100 заключённых': '100 коробок. Подсвечена самая длинная цепочка: жёлтая, если в ней не больше 50 коробок.',
 'Бутерброд': 'Обычный стол и пол под ним. Жёлтый слой на тосте — масло.'
 };
+
+// New probability levels — difficulty and transparent, post-round calculations.
+Object.assign(META,{
+ 'Два орла из трёх':[1,['Всего 2³ = 8 исходов трёх монет.','Ровно два орла в ООР, ОРО, РОО: 3 исхода.','P = 3 / 8 = 0,375.']],
+ 'Носки в темноте':[1,['После первого носка осталось семь.','Одинакового цвета осталось три.','P = 3 / 7 ≈ 0,4286.']],
+ 'Два будильника':[1,['Вероятность отказа первого: 10% = 0,1.','Независимая вероятность отказа второго: 0,1.','P(оба) = 0,1 × 0,1 = 0,01.']],
+ 'PIN без повторов':[2,['Варианты каждой следующей цифры: 10, 9, 8 и 7.','Всего PIN-кодов: 10⁴ = 10 000.','P = 10 × 9 × 8 × 7 / 10 000 = 0,504.']],
+ 'Встреча в кафе':[2,['Два времени прихода — точка в квадрате 60 × 60.','Не встретятся, если разница больше 10 мин: два треугольника катетами 50.','P = 1 − (50 / 60)² = 11/36 ≈ 0,3056.']],
+ 'Три светофора':[2,['Ровно два красных: C(3,2) × 0,4² × 0,6 = 0,288.','Три красных: 0,4³ = 0,064.','P = 0,288 + 0,064 = 0,352.']],
+ 'Серия пенальти':[2,['Ровно 4 гола: C(5,4) × 0,7⁴ × 0,3 = 0,36015.','Пять голов: 0,7⁵ = 0,16807.','P = 0,36015 + 0,16807 = 0,52822.']],
+ 'Победа в матче':[3,['До трёх побед эквивалентно минимум трём успехам из пяти независимых попыток.','P = C(5,3)×0,6³×0,4² + C(5,4)×0,6⁴×0,4 + 0,6⁵.','P = 0,68256.']],
+ 'Лотерея: три совпадения':[3,['Сочетаний выбрать 3 из отмеченных 6: C(6,3) = 20.','Сочетаний выбрать 3 из 43 остальных: C(43,3) = 12 341.','Всего тиражей: C(49,6) = 13 983 816.','P = 20 × 12 341 / 13 983 816 ≈ 0,01765.']],
+ 'Три шкатулки':[3,['Выбор шкатулки равновероятен, после чего случайно берут одну монету.','Увидеть золотую можно тремя равновероятными способами: З1 из ЗЗ, З2 из ЗЗ, З из ЗС.','Вторая золотая в двух из этих трёх исходов: P=2/3.']],
+ 'После пяти орлов':[3,['Монета честная, броски независимы.','Пять прошлых орлов не меняют вероятность следующего исхода.','P(орёл в шестом броске | пять орлов) = 1 / 2 = 0,5.']],
+ 'Сочетание признаков':[3,['Художник с вероятностью 0,4.','Среди художников волонтёр с вероятностью 0,3.','P(художник и волонтёр) = 0,4 × 0,3 = 0,12.']],
+ 'Парадокс Симпсона':[3,['В клинике А: 9 выздоровевших среди 10 лёгких, 30 среди 100 тяжёлых.','Итого выздоровели 9+30 = 39 из 110 пациентов.','P = 39 / 110 ≈ 0,3545.','Для сравнения в клинике Б: (80+2)/(100+10)=82/110 ≈ 74,55%, хотя доля Б ниже в обеих отдельных группах.']]
+});
+
+['Монти Холл','Маммограмма','Двое детей','Серия в монете','Игра Пенни','Разорение игрока'].forEach(n=>{const e=EVENTS.find(x=>x.name===n);if(e)e.tag='Ловушка интуиции';});
 EVENTS.forEach(e => { const m = META[e.name]; e.lvl = m[0]; e.calc = m[1]; e.hint = e.hint || HINTS[e.name]; });
 
 function score(guess, exact) {
@@ -1064,6 +1329,69 @@ function gscore(v, lo, hi, tol) {
   const e = v < lo ? Math.log(lo / v) : v > hi ? Math.log(v / hi) : 0;
   return {e, pts: e <= tol ? MAX_PTS : Math.round(MAX_PTS * Math.exp(-e / .25))};
 }
+
+function newGaugeScene(g,S,ph,ms,guess,kind){
+ const reveal=ph!=='guess'; const anim=reveal?(ph==='result'?1:clamp01(ms/(S.runMs||2800))):0;
+ const fill= '#ffc233', dim='#6d84dc';
+ const label=(s,x,y,size=15,col=C.ink)=>gtxt(g,s,x,y,size,col,'center',true);
+ if(kind==='tower'){
+  g.strokeStyle=C.line;g.lineWidth=2;g.beginPath();g.moveTo(45,404);g.lineTo(604,404);g.stroke();
+  let hp=90, ht=265;
+  standFig(g,140,404,hp,'#8ad3d6');
+  g.fillStyle='#50639d';g.fillRect(350,404-ht,94,ht);for(let y=165;y<365;y+=35){g.fillStyle='#c3d5ff';g.fillRect(364,y,18,16);g.fillRect(401,y,18,16);}
+  const sunx=70,suny=56;g.fillStyle=fill;g.beginPath();g.arc(sunx,suny,27,0,TAU);g.fill();
+  g.strokeStyle=fill;g.globalAlpha=.75;g.lineWidth=2;g.beginPath();g.moveTo(sunx,suny);g.lineTo(140,404-hp);g.lineTo(260,404);g.moveTo(sunx,suny);g.lineTo(350,404-ht);g.lineTo(572,404);g.stroke();g.globalAlpha=1;
+  g.fillStyle='rgba(255,194,51,.25)';g.fillRect(140,408,120,8);g.fillRect(350,408,222,8);
+  label('1,8 м',140,272,16);label('тень 2,4 м',200,435,12,C.line);label('тень '+ru(S.s,1)+' м',459,435,12,C.line);
+  label(reveal?('высота: '+this.fmt(S.ans)):'Высота башни — ?',392,104,16,reveal?fill:C.ink);
+ }else if(kind==='pool'){
+  label('ПЛАН БАССЕЙНА',320,55,18,C.line);
+  g.save();g.translate(320,233);g.transform(1,.2,-.4,1,0,0);
+  g.fillStyle='#142e57';rrect(g,-210,-112,420,224,18);g.fill();g.lineWidth=9;g.strokeStyle='#a7c9df';g.stroke();g.save();g.beginPath();g.rect(-204,-106,408,212);g.clip();g.fillStyle='#2b89af';g.fillRect(-204,-106,408,212);g.globalAlpha=.25;for(let y=-98;y<112;y+=35){g.strokeStyle='#d5f8ff';g.beginPath();for(let x=-220;x<220;x+=8){const yy=y+5*Math.sin((x/27)+anim*9);if(x===-220)g.moveTo(x,yy);else g.lineTo(x,yy);}g.stroke();}g.restore();g.restore();
+  label(S.L+' м',328,390,13,C.line);label(S.W+' м',80,198,13,C.line);label('глубина: '+ru(S.depth,1)+' м',320,430,13,C.line);
+  if(reveal)label(this.fmt(S.ans),320,94,24,fill);
+ }else if(kind==='wheel'){
+  label('1 КИЛОМЕТР БЕЗ ПРОСКАЛЬЗЫВАНИЯ',320,44,14,C.line); const x=310,y=290,r=136;
+  g.strokeStyle='#7088c2';g.lineWidth=15;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();g.strokeStyle=C.line;g.lineWidth=2;for(let k=0;k<16;k++){const a=k*TAU/16+anim*4;g.beginPath();g.moveTo(x,y);g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));g.stroke();}
+  g.fillStyle=fill;g.beginPath();g.arc(x,y,15,0,TAU);g.fill();g.strokeStyle=C.dim;g.lineWidth=2;g.beginPath();g.moveTo(45,433);g.lineTo(601,433);g.stroke();label('диаметр '+Math.round(S.d*100)+' см',320,119,18,C.ink);
+  if(reveal)label('≈ '+this.fmt(S.ans)+' оборотов',320,475,14,fill);
+ }else if(kind==='heart'){
+  label('ПУЛЬС ЗА СУТКИ',320,43,17,C.line);
+  g.strokeStyle='#ff6f86';g.lineWidth=5;g.lineJoin='round';g.beginPath();let pts=[[60,266],[155,266],[188,232],[218,310],[242,164],[277,266],[368,266],[405,233],[428,304],[450,266],[580,266]];pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  g.fillStyle='#ff6f86';g.beginPath();g.moveTo(315,98);g.bezierCurveTo(280,40,235,100,315,166);g.bezierCurveTo(402,100,350,40,315,98);g.fill();label(S.bpm+' уд/мин',320,365,21,C.ink);label('24 часа · 60 минут в час',320,409,14,C.line);if(reveal)label(this.fmt(S.ans)+' ударов',320,461,18,fill);
+ }else if(kind==='wall'){
+  label('ОКНО НЕ КРАСИМ',320,44,18,C.line);g.fillStyle='#5b6eac';g.fillRect(84,99,470,314);g.strokeStyle='#a9bee8';g.lineWidth=4;g.strokeRect(84,99,470,314);
+  g.fillStyle='#17355e';g.fillRect(318,165,177,149);g.fillStyle='#a8d4ef';g.fillRect(324,171,165,137);g.strokeStyle='#e7f1fa';g.lineWidth=4;g.beginPath();g.moveTo(406,171);g.lineTo(406,307);g.moveTo(324,240);g.lineTo(490,240);g.stroke();
+  if(reveal){g.fillStyle='rgba(255,194,51,.45)';g.fillRect(84,99,234*anim,314);}label(`стена ${S.L} × 2,5 м`,195,437,14,C.line);label('окно 1,5 × 1,2 м',450,437,13,C.line);if(reveal)label(this.fmt(S.ans),320,475,17,fill);
+ }else if(kind==='sonar'){
+  label('ЗВУК ИДЁТ ДО ДНА И ОБРАТНО',320,42,16,C.line);
+  g.fillStyle='#124167';g.fillRect(18,134,604,320);g.fillStyle='#36557e';g.beginPath();g.moveTo(18,389);for(let x=18;x<=622;x+=28)g.lineTo(x,393+18*Math.sin(x/81));g.lineTo(622,472);g.lineTo(18,472);g.closePath();g.fill();
+  g.fillStyle='#e8ecfa';g.beginPath();g.moveTo(238,120);g.lineTo(415,120);g.lineTo(393,151);g.lineTo(254,151);g.closePath();g.fill();g.fillStyle=fill;g.fillRect(313,75,14,45);
+  g.strokeStyle=fill;g.lineWidth=4;g.setLineDash([8,7]);g.beginPath();g.moveTo(320,156);g.lineTo(320,380);g.lineTo(362,156);g.stroke();g.setLineDash([]);label(`сигнал вернулся за ${ru(S.t,1)} с`,320,193,14,C.ink);
+  if(reveal)label(this.fmt(S.ans),320,447,20,fill);
+ }else if(kind==='tea'){
+  label('ОСТЫВАЕТ РАЗНИЦА С КОМНАТОЙ',320,47,15,C.line);
+  g.fillStyle='#eff2ff';rrect(g,205,210,234,120,18);g.fill();g.strokeStyle='#eff2ff';g.lineWidth=15;g.beginPath();g.arc(445,257,44,-Math.PI/2,Math.PI/2);g.stroke();g.fillStyle='#b75e3a';g.fillRect(215,216,215,48);
+  g.strokeStyle='rgba(176,194,255,.55)';g.lineWidth=4;for(let i=0;i<3;i++){const x=255+i*68;g.beginPath();for(let j=0;j<20;j++){const y=197-j*5,xx=x+8*Math.sin(j/3+anim*5);if(!j)g.moveTo(xx,y);else g.lineTo(xx,y);}g.stroke();}
+  label(`вначале ${S.t0}°C`,150,113,16,C.ink);label('комната 20°C',475,113,16,C.line);label('через 30 минут',320,392,16,C.line);if(reveal)label(this.fmt(S.ans),320,454,24,fill);
+ }else if(kind==='bike'){
+  label('СОЧЕТАНИЕ ПЕРЕДАЧ И ОБОРОТОВ',320,44,15,C.line);
+  const wheel=(x,r)=>{g.strokeStyle='#e0ebff';g.lineWidth=7;g.beginPath();g.arc(x,346,r,0,TAU);g.stroke();g.lineWidth=1;for(let k=0;k<14;k++){const a=k*TAU/14+anim*2;g.beginPath();g.moveTo(x,346);g.lineTo(x+r*Math.cos(a),346+r*Math.sin(a));g.stroke();}};
+  wheel(175,94);wheel(469,94);g.strokeStyle=fill;g.lineWidth=7;g.beginPath();g.moveTo(175,346);g.lineTo(276,214);g.lineTo(340,346);g.lineTo(175,346);g.moveTo(276,214);g.lineTo(409,214);g.lineTo(469,346);g.lineTo(340,346);g.stroke();
+  label(S.front+' : '+S.rear+' зубцов',320,148,17,C.ink);label(S.cad+' об/мин · окружность 2,1 м',320,460,13,C.line);if(reveal)label('скорость '+this.fmt(S.ans),320,70,18,fill);
+ }else if(kind==='bubble'){
+  label('ДАВЛЕНИЕ У ПОВЕРХНОСТИ ВДВОЕ МЕНЬШЕ',320,42,13,C.line);
+  g.fillStyle='#0e426d';g.fillRect(40,88,560,360);g.strokeStyle='#81c8e5';g.lineWidth=3;g.beginPath();for(let x=40;x<=600;x+=8)g.lineTo(x,88+5*Math.sin(x/17));g.stroke();
+  let y=ph==='guess'?337:337-210*anim,r=40*(1+(Math.cbrt(2)-1)*anim);g.strokeStyle='#d4efff';g.lineWidth=5;g.beginPath();g.arc(315,y,r,0,TAU);g.stroke();g.fillStyle='rgba(167,237,255,.18)';g.fill();
+  label('глубина 10 м',152,353,14,C.line);label('радиус '+ru(S.r,2)+' см',478,353,13,C.line);if(reveal)label('у поверхности: '+this.fmt(S.ans),320,472,17,fill);
+ }else if(kind==='film'){
+  label('ТОНЧАЙШАЯ ПЛЁНКА НА ПЛОЩАДИ',320,46,16,C.line);
+  g.fillStyle='#527c9d';g.beginPath();g.ellipse(320,323,216,67,0,0,TAU);g.fill();g.fillStyle='rgba(255,194,51,.8)';g.beginPath();g.ellipse(320,320,200*(!reveal?0.3:Math.max(.3,anim)),60*(!reveal?.3:Math.max(.3,anim)),0,0,TAU);g.fill();
+  g.fillStyle='#aed6ed';g.beginPath();g.moveTo(320,108);g.bezierCurveTo(277,168,287,224,321,224);g.bezierCurveTo(355,224,359,169,320,108);g.fill();
+  label(`${S.ml} мл на ${S.area} м²`,320,391,17,C.ink);label('Миллиметр = 1 000 микрометров',320,424,13,C.line);if(reveal)label(this.fmt(S.ans),320,470,20,fill);
+ }
+}
+
 const GAUGE = [
 {
   name: 'Бросок за ширму', lvl: 1, min: 8, max: 30, step: .1, tol: .03, live: true,
@@ -1074,7 +1402,7 @@ const GAUGE = [
   fact: 'Что брошенное тело летит по параболе, доказал Галилей в 1638 году. Интуиция при этом часто подводит: в опыте 1980 года примерно половина студентов считала, что шарик, вылетевший из закрученной трубки, продолжит двигаться по кривой. Здесь расчёт сделан без учёта воздуха; для тяжёлого ядра поправка мала.',
   srcName: 'McCloskey, Caramazza, Green. Curvilinear motion in the absence of external forces. Science, 1980', srcUrl: 'https://doi.org/10.1126/science.210.4474.1139',
   init(S) {
-    S.th = (35 + Math.random() * 30) * Math.PI / 180; S.R = 14 + Math.random() * 14; S.v = Math.sqrt(S.R * 9.81 / Math.sin(2 * S.th));
+    S.th = (35 + sceneRandom() * 30) * Math.PI / 180; S.R = 14 + sceneRandom() * 14; S.v = Math.sqrt(S.R * 9.81 / Math.sin(2 * S.th));
     S.T = 2 * S.v * Math.sin(S.th) / 9.81; S.lo = S.hi = S.R; S.runMs = 600 + S.T * 1000 + 1100; S.truth = this.fmt(S.R);
   },
   calc(S) {
@@ -1125,7 +1453,7 @@ const GAUGE = [
   srcName: 'Herminghaus S., Brochard F. Dewetting through nucleation and growth of dry regions. Comptes Rendus Physique, 2006', srcUrl: 'https://doi.org/10.1016/j.crhy.2006.10.021',
   init(S) {
     const d = deg => 2 * Math.sqrt(200 / (Math.PI * 2 * .27 * Math.sin(deg * Math.PI / 360)));
-    S.lo = d(90); S.hi = d(50); S.d = d(70); S.runMs = 3400; S.truth = Math.round(S.lo) + '–' + Math.round(S.hi) + ' см'; S.a = Math.random() * TAU;
+    S.lo = d(90); S.hi = d(50); S.d = d(70); S.runMs = 3400; S.truth = Math.round(S.lo) + '–' + Math.round(S.hi) + ' см'; S.a = sceneRandom() * TAU;
   },
   calc() {
     return ['Лужа перестаёт растекаться, когда вес воды уравновешен поверхностным натяжением. Толщина слоя: h = 2 × λ × sin(θ/2).',
@@ -1477,12 +1805,12 @@ const GAUGE = [
   srcName: 'Feller W. An Introduction to Probability Theory and Its Applications, т. 2, 1966',
   init(S) {
     S.m = pick([6, 10, 15, 20]); S.lo = S.hi = S.m; S.truth = S.m + ' мин';
-    const ex = () => -Math.log(1 - Math.random()) * S.m;
+    const ex = () => -Math.log(1 - sceneRandom()) * S.m;
     S.W = 12 * S.m; S.bus = []; let t = 0; while (t < S.W * 1.7 || S.bus.length < 4) { t += ex(); S.bus.push(t); }
-    S.pas = []; for (let i = 0; i < 12; i++) { const a = Math.random() * S.W * .96; S.pas.push({t: a, w: S.bus.find(b => b > a) - a}); }
+    S.pas = []; for (let i = 0; i < 12; i++) { const a = sceneRandom() * S.W * .96; S.pas.push({t: a, w: S.bus.find(b => b > a) - a}); }
     const NP = 20000, bt = [], total = S.m * 200000; t = 0; while (t < total) { t += ex(); bt.push(t); }
     S.w = new Float32Array(NP);
-    for (let i = 0; i < NP; i++) { const a = Math.random() * total * .98; let lo = 0, hi = bt.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (bt[mid] > a) hi = mid; else lo = mid + 1; } S.w[i] = bt[lo] - a; }
+    for (let i = 0; i < NP; i++) { const a = sceneRandom() * total * .98; let lo = 0, hi = bt.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (bt[mid] > a) hi = mid; else lo = mid + 1; } S.w[i] = bt[lo] - a; }
     S.k = 0; S.sum = 0; S.hist = new Uint32Array(41); S.runMs = 2600 + 3200 + 1400;
   },
   calc(S) { let s = 0; for (let i = 0; i < S.w.length; i++) s += S.w[i]; return ['Среднее ожидание случайного пассажира: E[T²] / (2 × E[T]), где T — интервал между автобусами.', 'Если автобусы ходят строго каждые ' + S.m + ' минут, получается ' + S.m + '² / (2 × ' + S.m + ') = ' + tz(ru(S.m / 2, 1)) + ' мин.', 'Если автобусы приходят совсем случайно, как в этой модели, то E[T²] = 2 × ' + S.m + '², и среднее ожидание равно ' + S.m + ' мин.', 'В симуляции 20 000 пассажиров ждали в среднем ' + ru(s / S.w.length, 1) + ' мин. Чем хуже автобусы держат расписание, тем ближе ожидание к полному интервалу.']; },
@@ -1506,8 +1834,188 @@ const GAUGE = [
     if (S.k) { const mean = S.sum / S.k, xm = HX(Math.min(80, mean)); g.strokeStyle = C.ink; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xm, BY); g.lineTo(xm, 204); g.stroke(); gtxt(g, 'среднее: ' + ru(mean, 1) + ' мин', Math.min(530, Math.max(130, xm)), 192, 12, C.ink, 'center', true); gtxt(g, 'пассажиров: ' + S.k.toLocaleString('ru-RU'), 624, 260, 11, C.line, 'right'); }
   }
 }
+
+,
+{
+ name:'Тень башни',new2026:true,tag:'Удивительные масштабы',lvl:1,min:3,max:30,step:.01,tol:.035,scene:'tower',fmt:v=>ru(v,2)+' м',
+ question:S=>`Человек ростом 1,8 м отбрасывает тень 2,4 м, а башня — ${ru(S.s,1)} м. Какова высота башни?`,hint:'Тень образует два подобных треугольника: большой у башни и маленький у человека.',why:'При одинаковом угле Солнца высота и длина тени пропорциональны. Размер башни = 1,8 × длина тени башни / 2,4.',fact:'По легенде античный Фалес находил высоту пирамид по их теням. Современная геометрия объясняет метод подобием треугольников.',srcName:'OpenStax, Contemporary Mathematics: Triangles',srcUrl:'https://openstax.org/books/contemporary-mathematics/pages/10-3-triangles',init(S){S.s=10+rnd(13);S.ans=1.8*S.s/2.4;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=3000},calc(S){return [`Отношение высоты человека к тени: 1,8 / 2,4 = 0,75.`,`Высота башни = ${ru(S.s,1)} × 0,75 = ${ru(S.ans,2)} м.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Наполнить бассейн',new2026:true,tag:'Удивительные масштабы',lvl:1,min:2000,max:50000,step:100,tol:.03,scene:'pool',fmt:v=>Math.round(v).toLocaleString('ru-RU')+' л',
+ question:S=>`Бассейн ${S.L} × ${S.W} м, глубина ${ru(S.depth,1)} м. Сколько литров воды нужно, чтобы наполнить его?`,hint:'План бассейна сверху. Объём в кубометрах ещё нужно перевести в литры.',why:'Объём прямоугольного бассейна равен длина × ширина × глубина. В каждом кубометре 1000 литров.',fact:'Один кубический метр воды — тысяча литров, а не сто. Это частая ошибка перевода единиц в бытовых оценках.',srcName:'BIPM, SI Brochure, litre and cubic metre',srcUrl:'https://www.bipm.org/en/publications/si-brochure',init(S){S.L=4+rnd(4);S.W=2+rnd(3);S.depth=(4+rnd(5))*.2;S.ans=Math.round(S.L*S.W*S.depth*1000);S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=2800},calc(S){return [`V = ${S.L} × ${S.W} × ${ru(S.depth,1)} = ${ru(S.ans/1000,2)} м³.`,`V = ${ru(S.ans/1000,2)} × 1000 = ${this.fmt(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Обороты колеса',new2026:true,tag:'Удивительные масштабы',lvl:1,min:300,max:600,step:1,tol:.03,scene:'wheel',fmt:v=>Math.round(v)+' оборотов',
+ question:S=>`Диаметр велосипедного колеса ${Math.round(S.d*100)} см. Сколько оборотов без проскальзывания колесо совершит за 1 км?`,hint:'За один оборот колесо проходит путь, равный длине своей окружности.',why:'Длина окружности πd. Для километра число оборотов = 1000/(π×d), где d в метрах.',fact:'У велосипедных одометров калибровка опирается на эффективную длину окружности колеса, зависящую в том числе от шины.',srcName:'OpenStax, Geometry of circles (πd)',srcUrl:'https://openstax.org/books/contemporary-mathematics/pages/10-3-triangles',init(S){S.d=(12+rnd(5))*.05;S.ans=1000/(Math.PI*S.d);S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=3000},calc(S){return [`Окружность: π × ${ru(S.d,2)} м = ${ru(Math.PI*S.d,3)} м.`,`Число оборотов: 1000 / ${ru(Math.PI*S.d,3)} ≈ ${Math.round(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Сердце за сутки',new2026:true,tag:'Удивительные масштабы',lvl:2,min:50000,max:150000,step:100,tol:.035,scene:'heart',fmt:v=>Math.round(v).toLocaleString('ru-RU'),
+ question:S=>`Представьте, что сердце сокращается постоянно с частотой ${S.bpm} ударов в минуту. Сколько ударов будет за сутки?`,hint:'В сутках 24 часа. На сцене показана модель постоянного пульса, а не реальная запись ЭКГ.',why:'Число ударов = частота в минуту × 60 минут × 24 часа. Реальный пульс, конечно, меняется.',fact:'Это иллюстрация масштаба ежедневных процессов. Частота 75 уд/мин здесь не медицинская норма для всех людей, а параметр модели.',srcName:'BIPM, SI unit of time',srcUrl:'https://www.bipm.org/en/publications/si-brochure',init(S){S.bpm=60+5*rnd(8);S.ans=S.bpm*1440;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=2800},calc(S){return ['За сутки 24 × 60 = 1440 минут.',`${S.bpm} × 1440 = ${this.fmt(S.ans)} ударов.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Покрасить стену',new2026:true,tag:'Удивительные масштабы',lvl:2,min:.4,max:3,step:.005,tol:.035,scene:'wall',fmt:v=>ru(v,3)+' л',
+ question:S=>`Стена ${S.L} × 2,5 м, окно 1,5 × 1,2 м. На 8 м² требуется 1 л краски. Сколько литров нужно для одного слоя?`,hint:'Площадь окна нужно вычесть из площади стены. Визуально окно выделено синим.',why:'Нужный объём: (площадь стены − площадь окна)/8. Толщину слоя, потери и второй слой не учитываем.',fact:'Расход краски сильно зависит от основания и способа нанесения. Здесь он задан точно для учебного расчёта, чтобы задача имела однозначный ответ.',srcName:'NIST, SI unit guide (area and volume)',srcUrl:'https://www.nist.gov/pml/special-publication-811',init(S){S.L=3+rnd(4);S.ans=(S.L*2.5-1.8)/8;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=2600},calc(S){return [`Площадь стены: ${S.L} × 2,5 = ${ru(S.L*2.5,2)} м².`,`Площадь окна: 1,5 × 1,2 = 1,8 м².`,`Нужно: (${ru(S.L*2.5,2)} − 1,8) / 8 = ${this.fmt(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Глубина по эхолоту',new2026:true,tag:'Удивительные масштабы',lvl:2,min:200,max:1000,step:5,tol:.035,scene:'sonar',fmt:v=>Math.round(v)+' м',
+ question:S=>`Звуковой импульс вернулся к эхолоту через ${ru(S.t,1)} с. Скорость звука в воде примем за 1500 м/с. Какова глубина?`,hint:'Звук прошёл двойной путь: вниз до дна и обратно к кораблю.',why:'Общий путь = скорость × время, но глубина составляет только половину этого пути.',fact:'В реальном океане скорость звука меняется с температурой, солёностью и давлением. Здесь 1500 м/с — указанное приближение.',srcName:'OpenStax, College Physics: Echo and speed of sound',srcUrl:'https://openstax.org/books/college-physics/pages/17-problems-exercises',init(S){S.t=(2+rnd(5))*.2;S.ans=1500*S.t/2;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=3300},calc(S){return [`Импульс прошёл 1500 × ${ru(S.t,1)} = ${Math.round(1500*S.t)} м.`,`Туда и обратно, поэтому глубина = ${Math.round(1500*S.t)} / 2 = ${Math.round(S.ans)} м.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Остывающий чай',new2026:true,tag:'Удивительные масштабы',lvl:2,min:20,max:50,step:.1,tol:.025,scene:'tea',fmt:v=>ru(v,1)+' °C',
+ question:S=>`Чай ${S.t0} °C, комната 20 °C. По модели разница температур сокращается вдвое каждые 10 минут. Какой будет температура через 30 минут?`,hint:'Уменьшается не температура сама по себе, а разница с комнатной температурой.',why:'За 30 минут проходит три периода по 10 минут. Превышение комнатной температуры уменьшается в 2³ = 8 раз.',fact:'Закон Ньютона об охлаждении описывает экспоненциальное приближение к температуре среды. В задаче скорость задана искусственно для однозначного расчёта.',srcName:'OpenStax, Newton’s Law of Cooling',srcUrl:'https://openstax.org/books/algebra-and-trigonometry-2e/pages/6-7-exponential-and-logarithmic-models',init(S){S.t0=75+5*rnd(4);S.ans=20+(S.t0-20)/8;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=2850},calc(S){return [`Исходная разница: ${S.t0} − 20 = ${S.t0-20} °C.`,`Через 30 минут разница: ${S.t0-20} / 2³ = ${ru((S.t0-20)/8,3)} °C.`,`Итог: 20 + ${ru((S.t0-20)/8,3)} = ${this.fmt(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Скорость на передаче',new2026:true,tag:'Удивительные масштабы',lvl:3,min:10,max:45,step:.1,tol:.03,scene:'bike',fmt:v=>ru(v,1)+' км/ч',
+ question:S=>`Велосипедист делает ${S.cad} оборотов педалей в минуту. Звёзды ${S.front}/${S.rear} зубьев, окружность колеса 2,1 м. Какова скорость?`,hint:'Один оборот педалей даёт передняя/задняя оборотов колеса.',why:'В минуту колесо делает cadence×передняя/задняя оборотов. Получаем метры в минуту, затем переводим в км/ч.',fact:'Передаточное отношение определяется числом зубьев звёзд. Это расчёт для движения без проскальзывания и без влияния свободного хода.',srcName:'NIST, Guide for SI unit conversion',srcUrl:'https://www.nist.gov/pml/special-publication-811',init(S){S.front=[36,42,48][rnd(3)];S.rear=[12,14,16][rnd(3)];S.cad=[60,70][rnd(2)];S.ans=S.cad*S.front/S.rear*2.1*60/1000;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=2800},calc(S){return [`Колесо: ${S.cad} × ${S.front} / ${S.rear} = ${ru(S.cad*S.front/S.rear,2)} об/мин.`,`За минуту: ${ru(S.cad*S.front/S.rear,2)} × 2,1 = ${ru(S.cad*S.front/S.rear*2.1,2)} м.`,`Скорость: × 60 / 1000 = ${this.fmt(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Пузырь из глубины',new2026:true,tag:'Удивительные масштабы',lvl:3,min:.5,max:2.6,step:.01,tol:.025,scene:'bubble',fmt:v=>ru(v,2)+' см',
+ question:S=>`Пузырь радиусом ${ru(S.r,2)} см на глубине 10 м, где давление вдвое больше поверхностного. Температура неизменна. Каким будет его радиус у поверхности?`,hint:'При уменьшении давления вдвое объём удваивается, но радиус растёт не в два раза.',why:'Закон Бойля: объём обратно пропорционален давлению. Объём ×2 означает радиус ×∛2.',fact:'Закон Бойля применим к идеализированному пузырю при неизменной температуре и количестве газа. Реальный пузырь может растворяться или менять форму.',srcName:'OpenStax, Boyle’s Law',srcUrl:'https://openstax.org/books/chemistry-2e/pages/9-2-relating-pressure-volume-amount-and-temperature-the-ideal-gas-law',init(S){S.r=(8+rnd(7))*.1;S.ans=S.r*Math.cbrt(2);S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=3200},calc(S){return ['При подъёме давление уменьшается вдвое, а объём увеличивается в 2 раза.',`R = ${ru(S.r,2)} × ∛2 ≈ ${this.fmt(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+},
+{
+ name:'Невидимая плёнка',new2026:true,tag:'Удивительные масштабы',lvl:3,min:.2,max:10,step:.01,tol:.025,scene:'film',fmt:v=>ru(v,2)+' мкм',
+ question:S=>`Если ${S.ml} мл жидкости без потерь равномерно распределить по ${S.area} м², какой будет толщина слоя в микрометрах?`,hint:'Толщина = объём / площадь. 1 мл/м² соответствует 1 микрометру.',why:'1 мл = 10⁻⁶ м³. Если разделить на м², получится толщина в метрах. Перевод в микрометры снова умножает на 10⁶.',fact:'Идеально равномерная плёнка — математическая модель. В реальности поверхностное натяжение, смачивание и испарение нарушают равномерность.',srcName:'BIPM, The International System of Units',srcUrl:'https://www.bipm.org/en/publications/si-brochure',init(S){S.ml=[20,50,80][rnd(3)];S.area=[10,20,40][rnd(3)];S.ans=S.ml/S.area;S.lo=S.hi=S.ans;S.truth=this.fmt(S.ans);S.runMs=3000},calc(S){return [`Объём: ${S.ml} мл = ${S.ml} × 10⁻⁶ м³.`,`Толщина = (${S.ml}×10⁻⁶)/${S.area} м = ${this.fmt(S.ans)}.`]},draw(g,S,p,ms,v){newGaugeScene.call(this,g,S,p,ms,v,this.scene)}
+}
+
 ];
 //</events>
+['Лист до Луны','Верёвка вокруг Земли','Горизонт','Айсберг'].forEach(n=>{const e=GAUGE.find(x=>x.name===n);if(e)e.tag='Удивительные масштабы';});
+
+// Each calculation uses the arithmetic described in the original post-round explanation.
+// Players choose the order; the code evaluates the arithmetic, not a memorised percentage.
+const CALC_PLANS = {
+  'Дротики': [
+    {title:'Сравним площади круга и квадрата', parts:['π','÷','4'], extra:'×', compute:()=>Math.PI/4, note:'Радиус сокращается: площадь круга делим на площадь квадрата.'}
+  ],
+  'Дни рождения': [
+    {title:'Сначала вероятность, что совпадений нет', parts:['364/365','× … ×','343/365'], extra:'+', compute:()=>{let p=1;for(let n=343;n<=364;n++)p*=n/365;return p;}, note:'Вероятности отсутствия совпадений перемножаются для людей со 2-го по 23-го.'},
+    {title:'Найдём вероятность хотя бы одного совпадения',parts:['1','−','вероятность без совпадений'],extra:'÷',compute:r=>1-r[0],note:'Противоположные события дополняют друг друга до 1.'}
+  ],
+  'Доска Гальтона': [
+    {title:'Сколько путей ведёт в центр?',parts:['12!','÷','(6! × 6!)'],extra:'12 × 6', compute:()=>924,format:'count',note:'Выбираем, на каких шести из двенадцати отскоков шар пойдёт вправо.'},
+    {title:'Какова доля этих путей?',parts:['центральные пути','÷','2¹²'],extra:'×',compute:r=>r[0]/2**12,note:'Каждая последовательность из двенадцати отскоков равновероятна.'}
+  ],
+  'Игла Бюффона': [
+    {title:'Усреднение по всем углам',parts:['2','÷','π'],extra:'×',compute:()=>2/Math.PI,note:'Среднее поперечное положение иглы даёт отношение 2/π.'}
+  ],
+  'Сломанная палка': [
+    {title:'Когда треугольник не получится?',parts:['3','×','1/4'],extra:'÷',compute:()=>3/4,note:'Любой из трёх кусков может оказаться длиннее половины.'},
+    {title:'Оставшиеся случаи',parts:['1','−','вероятность неудачи'],extra:'+',compute:r=>1-r[0],note:'Вычитаем неудачные разломы из всех возможных.'}
+  ],
+  'Центр в треугольнике': [
+    {title:'Сначала: центр снаружи',parts:['3','×','(1/2 × 1/2)'],extra:'+',compute:()=>3*(.5*.5),note:'Любая из трёх точек может быть первой на занятой полуокружности.'},
+    {title:'Теперь: центр внутри',parts:['1','−','вероятность снаружи'],extra:'÷',compute:r=>1-r[0],note:'Это противоположное событие.'}
+  ],
+  'Случайная хорда': [
+    {title:'Доля подходящей дуги',parts:['120°','÷','360°'],extra:'×',compute:()=>120/360,note:'Подходящая дуга занимает треть длины окружности.'}
+  ],
+  'Разорение игрока': [
+    {title:'Доля стартового капитала до цели',parts:['3 монеты','÷','10 монет'],extra:'+',compute:()=>3/10,note:'В честной игре шанс достигнуть цели равен стартовому капиталу, делённому на целевой.'}
+  ],
+  'Тайный Санта': [
+    {title:'Раздачи без совпадений относительно всех раздач',parts:['1 334 961','÷','3 628 800'],extra:'×',compute:()=>1334961/3628800,note:'Числитель — раздачи без самоподарков, знаменатель — все перестановки.'}
+  ],
+  '100 заключённых': [
+    {title:'Риск провала: сумма длинных циклов',parts:['1/51','+ … +','1/100'],extra:'×',compute:()=>{let s=0;for(let k=51;k<=100;k++)s+=1/k;return s;},note:'Компьютер сложит все 50 слагаемых от 1/51 до 1/100.'},
+    {title:'Вероятность успешного исхода',parts:['1','−','вероятность провала'],extra:'÷',compute:r=>1-r[0],note:'Все раскладки либо успешны, либо содержат слишком длинный цикл.'}
+  ],
+  'Бутерброд': [
+    {title:'Переведём экспериментальную долю в вероятность',parts:['62','÷','100'],extra:'×',compute:()=>.62,note:'Это частота, измеренная в опыте, а не теоретически вычисленная вероятность.'}
+  ],
+  'Серия в монете': [
+    {title:'Сколько серий содержат четыре одинаковых подряд?',parts:['2¹⁰','−','548'],extra:'+',compute:()=>1024-548,format:'count',note:'Из всех последовательностей вычитаем 548 без длинной серии.'},
+    {title:'Получаем долю подходящих исходов',parts:['подходящие исходы','÷','1 024'],extra:'×',compute:r=>r[0]/1024,note:'Всего 2¹⁰ равновероятных последовательностей.'}
+  ],
+  'Все грани кубика': [
+    {title:'Включения и исключения для 10 бросков',parts:['1 − 6×(5/6)¹⁰','+ 15×(4/6)¹⁰','− 20×(3/6)¹⁰ + 15×(2/6)¹⁰ − 6×(1/6)¹⁰'],extra:'+ 6×(5/6)¹⁰',compute:()=>1-6*(5/6)**10+15*(4/6)**10-20*(3/6)**10+15*(2/6)**10-6*(1/6)**10,note:'Большое выражение калькулятор вычисляет целиком. Оно исключает случаи отсутствия граней.'}
+  ],
+  'Пари де Мере': [
+    {title:'Шанс не встретить шестёрку в четырёх бросках',parts:['(5/6)','в степени','4'],extra:'× 4',compute:()=>(5/6)**4,note:'Независимые броски: вероятность отсутствия шестёрки возводим в четвёртую степень.'},
+    {title:'Шанс хотя бы одной шестёрки',parts:['1','−','шанс без шестёрок'],extra:'÷',compute:r=>1-r[0],note:'Находим дополнение.'}
+  ],
+  'Две шестёрки': [
+    {title:'Сколько раз за 24 попытки пара не выпала?',parts:['(35/36)','в степени','24'],extra:'× 24',compute:()=>(35/36)**24,note:'В каждом броске пары 35 исходов из 36 не дают две шестёрки.'},
+    {title:'Шанс хотя бы одного успеха',parts:['1','−','шанс без пары шестёрок'],extra:'÷',compute:r=>1-r[0],note:'Находим дополнение.'}
+  ],
+  'Загадка Галилея': [
+    {title:'Доля исходов с суммой 10',parts:['27','÷','216'],extra:'×',compute:()=>27/216,note:'Подходят 27 упорядоченных троек среди 6³ возможных.'}
+  ],
+  'Плейлист': [
+    {title:'Доля перестановок без соседних повторов',parts:['39 480','÷','113 400'],extra:'+',compute:()=>39480/113400,note:'Общее число различимых порядков — 113 400.'},
+    {title:'С хотя бы одним повтором подряд',parts:['1','−','без соседних повторов'],extra:'÷',compute:r=>1-r[0],note:'Находим противоположное событие.'}
+  ],
+  'Игра Пенни': [
+    {title:'Шанс, что выиграет вторая последовательность',parts:['3','÷','4'],extra:'×',compute:()=>3/4,note:'Три из четырёх возможных стартовых пар дают преимущество второй последовательности.'}
+  ],
+  'Двое детей': [
+    {title:'Среди подходящих семей обе ребёнка — мальчики',parts:['1','÷','3'],extra:'×',compute:()=>1/3,note:'После условия «есть хотя бы один мальчик» остаются ММ, МД, ДМ.'}
+  ],
+  'Серия в рулетке': [
+    {title:'Численный расчёт по состояниям серии',parts:['1','−','P(нет серии из 8 за 100 вращений)'],extra:'×',compute:()=>rouletteExact(100,8),note:'Калькулятор просчитывает переходы между длинами серий для всех 100 вращений.'}
+  ],
+  'Маммограмма': [
+    {title:'Сколько положительных среди больных (ожидаемо)?',parts:['10','×','90%'],extra:'+',compute:()=>10*.9,format:'count',note:'В условной группе из 1000 женщин больны 10.'},
+    {title:'Сколько ложноположительных среди здоровых (ожидаемо)?',parts:['990','×','9%'],extra:'+',compute:()=>990*.09,format:'count',note:'Дробное ожидаемое число допустимо при расчёте средней частоты.'},
+    {title:'Какая доля положительных тестов приходится на больных?',parts:['положительные среди больных','÷','все положительные тесты'],extra:'+',compute:r=>r[0]/(r[0]+r[1]),note:'Сравниваем истинно положительные со всеми положительными результатами.'}
+  ],
+  'Первая цифра': [
+    {title:'Диапазон логарифмов для первой цифры 1',parts:['lg 2','−','lg 1'],extra:'×',compute:()=>Math.log10(2)-Math.log10(1),note:'Значения логарифмов определяют долю диапазона степеней десяти.'}
+  ],
+  'Честная монета': [
+    {title:'Перевод измеренной частоты в долю',parts:['50,8','÷','100'],extra:'×',compute:()=>.508,note:'Это результат наблюдений за настоящей монетой, а не математическая идеализация.'}
+  ],
+  'Монти Холл': [
+    {title:'Шанс, что первоначально выбрана коза',parts:['2','÷','3'],extra:'×',compute:()=>2/3,note:'При смене двери выигрываем именно тогда, когда первая выбранная дверь была с козой.'}
+  ],
+  'Орёл': [
+    {title:'Один подходящий исход из двух',parts:['1','÷','2'],extra:'×',compute:()=>.5,note:'При честном броске обе стороны равновероятны.'}
+  ],
+  'Пять или шесть': [
+    {title:'Два подходящих исхода из шести',parts:['2','÷','6'],extra:'×',compute:()=>2/6,note:'Подходят грани 5 и 6.'}
+  ],
+  'Хотя бы один орёл': [
+    {title:'Вычислим шанс, что нет двух решек',parts:['1','−','1/4'],extra:'+',compute:()=>1-1/4,note:'Обратное событие — две решки подряд — имеет шанс 1/4.'}
+  ],
+  'Черва': [
+    {title:'Черви среди всех карт колоды',parts:['13','÷','52'],extra:'×',compute:()=>13/52,note:'Каждая карта равновероятна.'}
+  ],
+  'Красное': [
+    {title:'Красные сектора среди всех секторов',parts:['18','÷','37'],extra:'×',compute:()=>18/37,note:'Считаем и зеро: 18 красных, 18 чёрных и 1 зелёный.'}
+  ],
+  'Семёрка': [
+    {title:'Подходящие пары двух кубиков',parts:['6','÷','36'],extra:'×',compute:()=>6/36,note:'Сумму 7 дают шесть упорядоченных пар из 36.'}
+  ],
+  'Мешок с шарами': [
+    {title:'Жёлтые шары среди всех шаров',parts:['3','÷','(3 + 7)'],extra:'×',compute:()=>3/(3+7),note:'Сначала складываем количество шаров двух цветов.'}
+  ],
+  'Мальчик или девочка': [
+    {title:'Доля мальчиков среди новорождённых',parts:['105','÷','(105 + 100)'],extra:'×',compute:()=>105/205,note:'Соотношение 105 к 100 — округлённые реальные данные, поэтому расчёт приблизительный.'}
+  ],
+  'Выходной': [
+    {title:'Выходных дней в одной неделе',parts:['2','÷','7'],extra:'×',compute:()=>2/7,note:'Два дня из семи.'}
+  ],
+  'Ничья': [
+    {title:'Сколько из девяти пар жестов дают ничью',parts:['3','÷','9'],extra:'×',compute:()=>3/9,note:'Камень-камень, ножницы-ножницы и бумага-бумага.'}
+  ]
+};
+
+
+// Each new level also supports the in-round arithmetic assistant.
+Object.assign(CALC_PLANS,{
+ 'Два орла из трёх':[{title:'Три благоприятных комбинации из восьми',parts:['3','÷','8'],extra:'×',compute:()=>3/8,note:'ООР, ОРО и РОО — три различных порядка.'}],
+ 'Носки в темноте':[{title:'Шанс совпасть со вторым носком',parts:['3','÷','7'],extra:'×',compute:()=>3/7,note:'Остаётся три носка подходящего цвета из семи.'}],
+ 'Два будильника':[{title:'Оба независимых отказа сразу',parts:['0,1','×','0,1'],extra:'+',compute:()=>.1*.1,note:'Вероятности независимых событий перемножаются.'}],
+ 'PIN без повторов':[{title:'Уникальные варианты PIN',parts:['10 × 9 × 8 × 7','÷','10 000'],extra:'+',compute:()=>10*9*8*7/10000,note:'Всего вариантов: 10⁴, из них без повторов 5 040.'}],
+ 'Встреча в кафе':[{title:'Исключаем пары времен с опозданием',parts:['1','−','(50 / 60)²'],extra:'+',compute:()=>1-(50/60)**2,note:'Не встретятся в двух угловых треугольниках квадрата времен.'}],
+ 'Три светофора':[{title:'Складываем два и три красных сигнала',parts:['3 × 0,4² × 0,6','+','0,4³'],extra:'÷',compute:()=>3*.4**2*.6+.4**3,note:'Ровно два красных возможны в трёх порядках.'}],
+ 'Серия пенальти':[{title:'Ровно четыре или пять голов',parts:['5 × 0,7⁴ × 0,3','+','0,7⁵'],extra:'×',compute:()=>5*.7**4*.3+.7**5,note:'В первом слагаемом выбираем положение одного промаха.'}],
+ 'Победа в матче':[{title:'Три, четыре или пять побед из пяти',parts:['10×0,6³×0,4²','+','5×0,6⁴×0,4 + 0,6⁵'],extra:'÷',compute:()=>10*.6**3*.4**2+5*.6**4*.4+.6**5,note:'В серии до трёх побед действует та же сумма вероятностей.'}],
+ 'Лотерея: три совпадения':[{title:'Подходящие комбинации среди всех тиражей',parts:['C(6,3) × C(43,3)','÷','C(49,6)'],extra:'+',compute:()=>choose(6,3)*choose(43,3)/choose(49,6),note:'Без возвращения: применяется гипергеометрическое распределение.'}],
+ 'Три шкатулки':[{title:'Золотые монеты, совместимые с наблюдением',parts:['2','÷','3'],extra:'×',compute:()=>2/3,note:'Два из трёх способов увидеть золото оставляют вторую золотую монету.'}],
+ 'После пяти орлов':[{title:'Вероятность нового независимого броска',parts:['1','÷','2'],extra:'×',compute:()=>.5,note:'Серия прошлых исходов ничего не меняет.'}],
+ 'Сочетание признаков':[{title:'Доля группы и условная доля внутри группы',parts:['0,4','×','0,3'],extra:'+',compute:()=>.12,note:'Это вероятность быть и художником, и волонтёром.'}],
+ 'Парадокс Симпсона':[{title:'Объединим выздоровевших и пациентов клиники А',parts:['(9 + 30)','÷','(10 + 100)'],extra:'×',compute:()=>39/110,note:'Доли из групп разного размера нельзя усреднять без весов.'}]
+});
 
 if (typeof document !== 'undefined') (function () {
   const $ = id => document.getElementById(id);
@@ -1516,6 +2024,274 @@ if (typeof document !== 'undefined') (function () {
   const nf = n => Math.round(n).toLocaleString('ru-RU');
   const pc = (x, d = 1) => x.toFixed(d).replace('.', ',') + '%';
   let st, ev, S, n, hits, cur, curP, raf = 0, skip = false, timer = 0, phase = '', shownAt = 0;
+
+  const SAVE_KEY = 'naglaz-save-v3';
+  let newOnly = false;try{newOnly=localStorage.getItem('naglaz-only-new-2026')==='1'}catch(e){}
+
+
+  const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
+  let modalResolve = null, saveQueued = false, countToken = 0;
+  function feedback(kind = 'light') { try { tg?.HapticFeedback?.impactOccurred(kind); } catch (e) {} }
+  function notice(kind = 'success') { try { tg?.HapticFeedback?.notificationOccurred(kind); } catch (e) {} }
+  function scrollTopGame() { window.scrollTo({top:0,behavior:'instant'}); }
+  function save() {
+    if (!st) return;
+    // On a reload a finished round is accounted for; simulation does not rerun on a different random scene.
+    const progress = phase === 'result' ? Math.max(st.round, st.results.length) : st.round;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(roundSnapshot(progress))); } catch (e) {}
+    syncTG();
+  }
+  function roundSnapshot(progress) {
+    const snapshot = {v:4, ...st, round:progress};
+    if (progress !== st.round) resetRound(snapshot);
+    return snapshot;
+  }
+  function resetRound(data) {
+    data.guess = data.mode === 'g' ? 500 : 50;
+    data.seed = null;
+    data.firstGuess = data.calculatedGuess = null;
+    data.guessTouched = data.helperOpened = false;
+  }
+  function syncTG() {
+    if (!tg) return;
+    try {
+      if (phase === 'final') { tg.BackButton?.hide();tg.disableClosingConfirmation?.(); }
+      else { tg.BackButton?.show(); tg.enableClosingConfirmation?.(); }
+    } catch(e) {}
+  }
+  function validSaved(data) {
+    if (!data || (data.mode !== 'p' && data.mode !== 'g')) return false;
+    const list = data.mode === 'g' ? GAUGE : EVENTS;
+    return Array.isArray(data.order) && data.order.length === PARTY && new Set(data.order).size === PARTY &&
+      data.order.every(i => Number.isInteger(i) && i >= 0 && i < list.length) &&
+      Array.isArray(data.results) && data.results.length <= PARTY &&
+      Number.isInteger(data.round) && data.round >= 0 && data.round <= PARTY &&
+      data.results.length === data.round &&
+      data.results.every(r => r && Number.isFinite(r.pts) && r.pts >= 0 && r.pts <= MAX_PTS) &&
+      Number.isFinite(data.guess) && data.guess >= 0 && data.guess <= (data.mode === 'g' ? 1000 : 100);
+  }
+  function requestChoice(title, message, yes = 'Продолжить') {
+    const box = $('confirmOverlay');
+    $('confirmTitle').textContent = title; $('confirmText').textContent = message;
+    $('confirmOK').textContent = yes; box.hidden = false;
+    $('confirmCancel').focus();
+    return new Promise(resolve => { modalResolve = resolve; });
+  }
+  function closeChoice(answer) {
+    $('confirmOverlay').hidden = true;
+    if (modalResolve) { const fn = modalResolve; modalResolve = null; fn(answer); }
+  }
+  $('confirmCancel').addEventListener('click', () => closeChoice(false));
+  $('confirmOK').addEventListener('click', () => closeChoice(true));
+  $('confirmOverlay').addEventListener('click', e => { if (e.target === $('confirmOverlay')) closeChoice(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('confirmOverlay').hidden) closeChoice(false); });
+  function initTelegram() {
+    if (!tg) return;
+    try {
+      tg.ready(); tg.expand(); tg.setHeaderColor?.('#0b1430'); tg.setBackgroundColor?.('#0b1430');
+      tg.BackButton?.onClick(() => {
+        if (!$('assistOverlay').hidden) return assistClose();
+        if (!$('confirmOverlay').hidden) return closeChoice(false);
+        if (phase === 'final') return;
+        requestChoice('Выйти из партии?', 'Прогресс сохранён. Закрыть мини-приложение?', 'Закрыть').then(ok => { if (ok) tg.close?.(); });
+      });
+      tg.onEvent?.('viewportChanged', () => { if (phase !== 'run' && phase !== 'final') draw(); });
+    } catch (e) {}
+  }
+
+
+
+  // Contextual arithmetic assistant. Available only in the current probability round.
+  let assistStep = 0, assistPlaced = [], assistValues = [], assistSolved = false, assistOrder = [], assistFails = 0, assistReturnFocus = null, assistPrevOverflow = '';
+  const assistPlan = () => !G() && ev ? CALC_PLANS[ev.name] : null;
+  const assistFmt = (n, asCount=false) => {
+    if (!Number.isFinite(n)) return 'Нет результата';
+    if (asCount) return n.toLocaleString('ru-RU', {maximumFractionDigits:2});
+    return n.toLocaleString('ru-RU', {minimumFractionDigits:0,maximumFractionDigits:6});
+  };
+  const assistPct = n => (n*100).toLocaleString('ru-RU',{maximumFractionDigits:2}) + '%';
+  function assistShuffleOrder() { assistOrder = shuffle([0,1,2,3]); }
+  function assistRender() {
+    const plan=assistPlan(); if(!plan)return;
+    const item=plan[assistStep], chosen=$('assistChosen'), pool=$('assistPool');
+    chosen.replaceChildren();pool.replaceChildren();
+    $('assistStepCount').textContent='Шаг '+(assistStep+1)+' из '+plan.length;
+    $('assistProgress').style.width=((assistStep+(assistSolved?1:0))/plan.length*100)+'%';
+    $('assistStepName').textContent=item.title;
+    if(!assistPlaced.length){const msg=document.createElement('span');msg.className='assist-ghost';msg.textContent='Перетащи сюда первый фрагмент…';chosen.appendChild(msg);}
+    assistPlaced.forEach(id=>{
+      const b=document.createElement('button');b.type='button';b.dataset.fragment=id;b.className='assist-chip chosen';b.textContent=id===3?item.extra:item.parts[id];
+      b.disabled=assistSolved;b.setAttribute('aria-label','Убрать фрагмент: '+b.textContent);
+      b.addEventListener('click',()=>{assistPlaced=assistPlaced.filter(k=>k!==id);$('assistFeedback').textContent='';assistRender();});chosen.appendChild(b);
+    });
+    assistOrder.forEach(id=>{
+      const b=document.createElement('button');b.type='button';b.dataset.fragment=id;b.className='assist-chip';b.textContent=id===3?item.extra:item.parts[id];
+      b.disabled=assistSolved||assistPlaced.includes(id)||assistPlaced.length===item.parts.length;
+      b.addEventListener('click',()=>{assistPlaced.push(id);$('assistFeedback').textContent='';$('assistFeedback').className='assist-feedback';assistRender();feedback();});pool.appendChild(b);
+    });
+    $('assistInterim').hidden=!assistSolved;
+    $('assistCheck').hidden=assistSolved;
+    $('assistCheck').disabled=assistPlaced.length!==item.parts.length;
+    $('assistContinue').hidden=!assistSolved||assistStep===plan.length-1;
+    $('assistUse').hidden=!assistSolved||assistStep!==plan.length-1;
+    $('assistReset').hidden=assistSolved;
+    if(assistSolved){
+      const last=assistStep===plan.length-1, v=assistValues[assistStep];
+      $('assistResultLabel').textContent=last?'РАССЧИТАННАЯ ВЕРОЯТНОСТЬ':'ПОЛУЧИЛОСЬ';
+      $('assistResult').textContent=last?assistPct(v):assistFmt(v,item.format==='count');
+      $('assistResultNote').textContent=item.note;
+      $('assistUse').textContent='Поставить '+Math.round(v*100)+'% на ползунок';
+    }
+  }
+  const sheet = document.querySelector('.assist-sheet');
+  const field = sheet.querySelector('.assist-field');
+  const pool = $('assistPool');
+  let drag = null, suppressClick = false;
+
+  function clearDrop() {
+    sheet.querySelectorAll('.assist-drop-active,.assist-before,.assist-after').forEach(el =>
+      el.classList.remove('assist-drop-active','assist-before','assist-after'));
+  }
+  function stopDrag() {
+    if (!drag) return;
+    const {button, pointer, copy} = drag;
+    drag = null;
+    copy?.remove();
+    clearDrop();
+    if (button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
+  }
+  function dropAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (pool.contains(el) && assistPlaced.includes(drag.id)) return {zone:pool};
+    if (!field.contains(el)) return null;
+    const cards = [...$('assistChosen').children].filter(b => b.dataset.fragment !== undefined && +b.dataset.fragment !== drag.id);
+    const index = cards.findIndex(b => {
+      const r = b.getBoundingClientRect();
+      return y < r.top || (y <= r.bottom && x < r.left + r.width / 2);
+    });
+    return {zone:field, index:index < 0 ? cards.length : index,
+      marker:index < 0 ? cards.at(-1) : cards[index], side:index < 0 ? 'assist-after' : 'assist-before'};
+  }
+  sheet.addEventListener('pointerdown', e => {
+    if (drag || !e.isPrimary || e.button !== 0) return;
+    suppressClick = false;
+    const button = e.target.closest('.assist-chip:not(:disabled)');
+    if (!button) return;
+    drag = {button, pointer:e.pointerId, id:+button.dataset.fragment, x:e.clientX, y:e.clientY};
+    button.setPointerCapture(e.pointerId);
+  });
+  sheet.addEventListener('pointermove', e => {
+    if (!drag || drag.pointer !== e.pointerId) return;
+    if (!drag.copy) {
+      if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y) < 7) return;
+      const copy = document.createElement('span');
+      copy.className = 'assist-chip assist-drag-copy';
+      copy.textContent = drag.button.textContent;
+      copy.setAttribute('aria-hidden','true');
+      document.body.appendChild(copy);
+      drag.copy = copy;
+    }
+    drag.copy.style.left = e.clientX+'px';
+    drag.copy.style.top = e.clientY+'px';
+    clearDrop();
+    const target = dropAt(e.clientX,e.clientY);
+    target?.zone.classList.add('assist-drop-active');
+    target?.marker?.classList.add(target.side);
+  });
+  sheet.addEventListener('pointerup', e => {
+    if (!drag || drag.pointer !== e.pointerId) return;
+    const active = !!drag.copy, id = drag.id;
+    const target = active && dropAt(e.clientX,e.clientY);
+    suppressClick = active;
+    stopDrag();
+    if (!target) return;
+    const next = assistPlaced.filter(k => k !== id);
+    if (target.zone === field) next.splice(target.index,0,id);
+    assistPlaced = next;
+    $('assistFeedback').textContent = '';
+    assistRender();
+    feedback();
+  });
+  for (const type of ['pointercancel','lostpointercapture']) {
+    sheet.addEventListener(type,e => { if (drag?.pointer === e.pointerId) stopDrag(); });
+  }
+  sheet.addEventListener('click',e => {
+    if (suppressClick && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); }
+    suppressClick = false;
+  },true);
+  function correctFragments(item, placed) {
+    const labels = placed.map(id => id === 3 ? item.extra : item.parts[id]);
+    const [a, op, b] = item.parts;
+    return labels[1] === op && ((labels[0] === a && labels[2] === b) ||
+      ((op === '×' || op === '+') && labels[0] === b && labels[2] === a));
+  }
+  function assistOpen(){
+    if(phase!=='guess'||!assistPlan())return;
+    if (!st.helperOpened) {
+      st.firstGuess = st.guessTouched ? st.guess : null;
+      st.helperOpened = true;
+      save();
+    }
+    assistReturnFocus=document.activeElement;assistPrevOverflow=document.body.style.overflow;
+    $('assistTask').textContent=ev.name+' · '+$('question').textContent;
+    $('assistOverlay').hidden=false;document.body.style.overflow='hidden';
+    assistRender();$('assistClose').focus();feedback();
+  }
+  function assistClose(){
+    stopDrag();
+    if($('assistOverlay').hidden)return;
+    $('assistOverlay').hidden=true;document.body.style.overflow=assistPrevOverflow;
+    if(assistReturnFocus?.isConnected)assistReturnFocus.focus();
+  }
+  function assistReset(){
+    assistPlaced=[];assistSolved=false;assistFails=0;assistShuffleOrder();
+    $('assistFeedback').textContent='';$('assistFeedback').className='assist-feedback';assistRender();
+  }
+  function assistNewRound(){
+    assistClose();assistStep=0;assistPlaced=[];assistValues=[];assistSolved=false;assistFails=0;assistShuffleOrder();
+    $('assistLaunch').hidden=G()||!assistPlan();
+    $('assistLaunch').innerHTML='<span>🧮 Помочь посчитать <span class="assist-small">· по шагам</span></span><span aria-hidden="true">›</span>';
+  }
+  $('assistLaunch').addEventListener('click', assistOpen);
+  $('assistClose').addEventListener('click', assistClose);
+  $('assistOverlay').addEventListener('click', e=>{if(e.target===$('assistOverlay'))assistClose();});
+  $('assistReset').addEventListener('click', assistReset);
+  $('assistCheck').addEventListener('click',()=>{
+    const p=assistPlan();if(!p||assistSolved||assistPlaced.length!==3)return;
+    if(!correctFragments(p[assistStep],assistPlaced)){
+      assistFails++;
+      $('assistFeedback').className='assist-feedback bad';
+      $('assistFeedback').textContent=assistFails>=2?'Не получилось. Проверь направление операции и не используй лишний фрагмент.':'Порядок пока неверный — попробуй переставить карточки.';
+      notice('error');return;
+    }
+    const v=p[assistStep].compute(assistValues.slice());
+    if(!Number.isFinite(v)||v<0){$('assistFeedback').textContent='Не удалось вычислить выражение.';return;}
+    assistValues[assistStep]=v;assistSolved=true;
+    $('assistFeedback').className='assist-feedback good';
+    $('assistFeedback').textContent=assistStep===p.length-1?'Готово! Можно уточнить свой прогноз.':'Правильно, шаг посчитан!';
+    assistRender();notice('success');
+  });
+  $('assistContinue').addEventListener('click',()=>{
+    const p=assistPlan();if(!assistSolved||!p||assistStep>=p.length-1)return;
+    assistStep++;assistPlaced=[];assistSolved=false;assistFails=0;assistShuffleOrder();
+    $('assistFeedback').textContent='';$('assistFeedback').className='assist-feedback';assistRender();feedback();
+  });
+  $('assistUse').addEventListener('click',()=>{
+    const p=assistPlan();if(!p||!assistSolved||assistStep!==p.length-1||phase!=='guess')return;
+    const v=assistValues.at(-1);st.calculatedGuess=Math.round(v*100);
+    setGuess(Math.min(100,Math.max(0,Math.round(v*100))));save();assistClose();notice('success');
+    $('assistLaunch').innerHTML='<span>✓ Расчёт выполнен <span class="assist-small">· открыть ещё раз</span></span><span aria-hidden="true">›</span>';
+  });
+  document.addEventListener('keydown',e=>{
+    if($('assistOverlay').hidden)return;
+    if(e.key==='Escape'){e.preventDefault();assistClose();}
+    if(e.key==='Tab'){
+      const nodes=[...$('assistOverlay').querySelectorAll('button:not([disabled])')].filter(el=>!el.hidden&&el.getClientRects().length);
+      const first=nodes[0],last=nodes.at(-1);
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    }
+  });
 
   const G = () => st.mode === 'g';
   const party = () => st.order.length;
@@ -1538,7 +2314,9 @@ if (typeof document !== 'undefined') (function () {
     else ev.draw(g, S, cur, curP);
   }
   function show(ph) {
-    phase = ph; shownAt = now(); document.querySelector('.meter').classList.toggle('done', ph === 'result');
+    $('guess').hidden = $('guessLbl').hidden = ph !== 'guess';
+    $('board').classList.toggle('review', ph === 'result');
+    phase = ph; shownAt = now(); syncTG(); document.querySelector('.meter').classList.toggle('done', ph === 'result');
     $('guessBox').hidden = phase !== 'guess'; $('runBox').hidden = phase !== 'run'; $('resultBox').hidden = phase !== 'result';
   }
   function header() {
@@ -1549,8 +2327,9 @@ if (typeof document !== 'undefined') (function () {
   }
   function setGuess(v) {
     st.guess = v; $('guess').value = v;
-    if (G()) { const t = ev.fmt(gval(v)); $('guessNum').textContent = t; $('youMark').style.left = v / 10 + '%'; $('youLbl').textContent = 'вы ' + t; fit($('youMark'), v / 10); if (phase === 'guess') draw(); return; }
-    $('guessNum').textContent = v;
+    $('guess').setAttribute('aria-valuetext', G() ? ev.fmt(gval(v)) : v+'%');
+    if (G()) { const t = ev.fmt(gval(v)); $('youMark').style.left = v / 10 + '%'; $('youLbl').textContent = 'вы ' + t; fit($('youMark'), v / 10); if (phase === 'guess') draw(); return; }
+
     $('youMark').style.left = v + '%'; $('youLbl').textContent = 'вы ' + v + '%'; fit($('youMark'), v);
   }
   function meter() {
@@ -1564,24 +2343,29 @@ if (typeof document !== 'undefined') (function () {
     if ($('steps').children.length !== party()) $('steps').innerHTML = '<li></li>'.repeat(party());
     if (st.round >= party()) return finale();
     $('board').hidden = false; $('final').hidden = true;
-    ev = (G() ? GAUGE : EVENTS)[st.order[st.round]]; S = {}; ev.init(S); n = 0; hits = 0; cur = null; curP = 0; skip = false; runAt = now(); S.still = reduced;
+    ev = (G() ? GAUGE : EVENTS)[st.order[st.round]]; S = {};
+    if (G()) {
+      if (!Number.isInteger(st.seed)) st.seed = Math.floor(Math.random()*4294967296);
+      initGauge(ev, S, st.seed);
+    } else ev.init(S);
+    assistNewRound(); n = 0; hits = 0; cur = null; curP = 0; skip = false; runAt = now(); S.still = reduced;
     $('question').textContent = val(ev.question); $('cap').textContent = ev.hint || '';
     $('fill').style.width = '0'; $('truthMark').hidden = true; $('band').hidden = true;
     const sl = $('guess'); sl.min = 0; sl.max = G() ? 1000 : 100; sl.step = 1;
-    $('guessUnit').hidden = G(); $('guessLbl').textContent = G() ? 'Ваш прогноз' : 'Ваш прогноз вероятности';
-    $('lbl2').textContent = G() ? 'В реальности' : 'Точно'; $('lbl3').textContent = G() ? 'Ошибка' : 'Симуляция';
+    $('guessLbl').textContent = G() ? 'Ваш прогноз' : 'Ваш прогноз вероятности';
+    $('lbl2').textContent = G() ? 'В реальности' : referenceLabel(ev); $('lbl3').textContent = G() ? 'Ошибка' : 'В 10 000 попыток';
     if (G()) {
-      $('roundLbl').textContent = 'Глазомер · ' + (st.round + 1) + ' из ' + party() + ' · ' + LVL[ev.lvl] + ' · ' + ev.name;
+      $('roundLbl').textContent = 'Глазомер · ' + (st.round + 1) + ' из ' + party() + ' · ' + LVL[ev.lvl] + ' · ' + ev.name + (ev.tag ? ' · '+ev.tag : '');
       $('endL').textContent = ev.fmt(ev.min); $('endR').textContent = ev.fmt(ev.max);
       $('readout').textContent = 'Поставьте прогноз и посмотрите, что произойдёт на самом деле.';
       $('runBtn').textContent = 'Показать, что будет'; $('runNote').textContent = 'Смотрим, что произойдёт на самом деле.';
     } else {
-      $('roundLbl').textContent = 'Раунд ' + (st.round + 1) + ' из ' + party() + ' · ' + LVL[ev.lvl] + ' · ' + ev.name + (ev.kind === 'm' ? ' · измерено в опыте' : '');
+      $('roundLbl').textContent = 'Раунд ' + (st.round + 1) + ' из ' + party() + ' · ' + LVL[ev.lvl] + ' · ' + ev.name + (ev.kind === 'm' ? ' · измерено в опыте' : '') + (ev.tag?' · '+ev.tag:'');
       $('endL').textContent = '0%'; $('endR').textContent = '100%';
       $('readout').textContent = nf(N) + ' попыток ждут вашего прогноза.';
       $('runBtn').textContent = 'Запустить 10 000 попыток'; $('runNote').textContent = 'Первые попытки идут медленно, дальше быстрее. Жёлтая полоса показывает долю удачных.';
     }
-    show('guess'); setGuess(st.guess); header(); draw();
+    show('guess'); setGuess(st.guess); header(); draw(); save(); scrollTopGame();
     if (G() && ev.live && !reduced) { const tick = () => { if (phase !== 'guess' || !G()) return; draw(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); }
   }
 
@@ -1594,16 +2378,18 @@ if (typeof document !== 'undefined') (function () {
   function endG() {
     if (phase !== 'run') return;
     cancelAnimationFrame(raf);
+    $('initialNote').hidden = true;
     const v = gval(st.guess), {e, pts} = gscore(v, S.lo, S.hi, ev.tol), ratio = Math.exp(e);
-    st.results.push({name: ev.name, lvl: ev.lvl, guess: ev.fmt(v), exact: S.truth, pts, g: 1});
+    st.results.push({name: ev.name, lvl: ev.lvl, guess: ev.fmt(v), exact: S.truth, pts, g: 1, tag: ev.tag || null, errVal: e});
     const a = gpos(S.lo), b = gpos(S.hi);
     $('truthMark').hidden = false; $('truthMark').style.left = (a + b) / 2 + '%'; $('truthLbl').textContent = (S.lo === S.hi ? 'точно ' : 'в реальности ') + S.truth; fit($('truthMark'), (a + b) / 2);
     if (S.hi > S.lo) { $('band').hidden = false; $('band').style.left = a + '%'; $('band').style.width = (b - a) + '%'; }
     $('word').textContent = e <= ev.tol ? 'В яблочко' : e <= .1 ? 'Очень близко' : e <= .25 ? 'Рядом' : e <= .6 ? 'Далековато' : 'Мимо';
     $('cYou').textContent = ev.fmt(v); $('cExact').textContent = S.truth;
     $('cSim').textContent = e === 0 ? 'нет' : ratio < 2 ? Math.max(1, Math.round((ratio - 1) * 100)) + '%' : 'в ' + ratio.toFixed(1).replace('.', ',') + ' раза';
+    $('resultSummary').textContent = e === 0 ? 'Прогноз совпал с ответом' : 'Ошибка — ' + $('cSim').textContent;
     $('readout').textContent = 'Ваш прогноз: ' + ev.fmt(v) + ' · в реальности: ' + S.truth;
-    fillCard(ev.calc(S)); show('result'); draw(); header(); count($('pts'), pts, '+');
+    fillCard(ev.calc(S)); show('result'); draw(); header(); count($('pts'), pts, '+'); save(); notice('success'); scrollTopGame();
   }
   function fillCard(steps) {
     $('calcBox').open = false; $('calc').textContent = ''; steps.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('calc').appendChild(li); });
@@ -1616,6 +2402,7 @@ if (typeof document !== 'undefined') (function () {
   function rest() { if (cur) { commit(cur); cur = null; } while (n < N) commit(ev.trial(S)); }
 
   function run() {
+    if (!$('assistOverlay').hidden) assistClose();
     if (phase !== 'guess' || now() - shownAt < 350) return;
     if (G()) return runG();
     show('run'); skip = false; S.fast = false;
@@ -1630,7 +2417,9 @@ if (typeof document !== 'undefined') (function () {
         if (p >= 1) { commit(cur); i++; t0 = ts; curP = 0; if (i < SLOW) cur = ev.trial(S); else { cur = null; fast = true; S.fast = true; } }
       } else {
         const p = Math.min(1, (ts - t0) / FAST_MS), target = Math.round(SLOW + (N - SLOW) * p * p);
-        while (n < target) commit(ev.trial(S));
+        const budgetStart = now();
+        while (n < target && now() - budgetStart < 11) commit(ev.trial(S));
+        if (p >= 1 && n < N) { draw(); meter(); raf = requestAnimationFrame(frame); return; }
         if (p >= 1) { S.fast = false; draw(); meter(); timer = setTimeout(end, 700); return; }
       }
       draw(); meter(); raf = requestAnimationFrame(frame);
@@ -1638,56 +2427,103 @@ if (typeof document !== 'undefined') (function () {
     raf = requestAnimationFrame(frame);
   }
 
+  function referenceLabel(level) { return level.kind === 'm' ? 'В исследовании' : 'По расчёту'; }
+  function forecastNote(result) {
+    if (!result.helperOpened) return '';
+    const first = Number.isFinite(result.firstGuess) ? 'На глаз — '+result.firstGuess+'%' : 'Без начального прогноза';
+    return first + (Number.isFinite(result.calculatedGuess) ? ' · Из калькулятора — '+result.calculatedGuess+'%' : ' · Открыт помощник');
+  }
   function end() {
     if (phase !== 'run') return;
     cancelAnimationFrame(raf); clearTimeout(timer); S.fast = false; if (S.balls) S.balls = []; cur = null; draw(); meter();
     const exact = ev.exact, {err, pts} = score(st.guess, exact);
-    st.results.push({name: ev.name, lvl: ev.lvl, guess: st.guess, exact, pts});
-    $('truthMark').hidden = false; $('truthMark').style.left = exact * 100 + '%'; $('truthLbl').textContent = 'точно ' + pc(exact * 100); fit($('truthMark'), exact * 100);
+    const initial = st.helperOpened ? st.firstGuess : st.guess;
+    st.results.push({name:ev.name, lvl:ev.lvl, guess:st.guess, exact, pts, tag:ev.tag || null,
+      errVal:Number.isFinite(initial) ? score(initial,exact).err : null, firstGuess:initial,
+      helperOpened:!!st.helperOpened, calculatedGuess:st.calculatedGuess ?? null});
+    $('resultSummary').textContent = 'Разница — ' + ru(err,1) + ' п. п.';
+    $('initialNote').hidden = !st.helperOpened;
+    $('initialNote').textContent = forecastNote(st.results.at(-1));
+    $('truthMark').hidden = false; $('truthMark').style.left = exact * 100 + '%'; $('truthLbl').textContent = referenceLabel(ev).toLowerCase()+' '+pc(exact * 100); fit($('truthMark'), exact * 100);
     $('word').textContent = err <= 1 ? 'В яблочко' : err <= 5 ? 'Очень близко' : err <= 10 ? 'Рядом' : err <= 20 ? 'Далековато' : 'Мимо';
     $('cYou').textContent = st.guess + '%'; $('cExact').textContent = pc(exact * 100); $('cSim').textContent = pc(hits / n * 100);
     fillCard(ev.calc);
-    show('result'); header(); count($('pts'), pts, '+');
+    show('result'); header(); count($('pts'), pts, '+'); save(); notice('success'); scrollTopGame();
   }
   function count(el, to, pre = '') {
+    const token = ++countToken;
     if (reduced) { el.textContent = pre + nf(to); return; }
-    const t0 = now(), step = () => { const p = Math.min(1, (now() - t0) / 900), e = 1 - Math.pow(1 - p, 3); el.textContent = pre + nf(to * e); if (p < 1) requestAnimationFrame(step); };
+    const t0 = now(), step = () => { if (token !== countToken) return; const p = Math.min(1, (now() - t0) / 900), e = 1 - Math.pow(1 - p, 3); el.textContent = pre + nf(to * e); if (p < 1) requestAnimationFrame(step); };
     step();
   }
 
   function finale() {
-    phase = 'final'; $('board').hidden = true; $('final').hidden = false; header();
+    phase = 'final'; save(); syncTG(); scrollTopGame(); $('board').hidden = true; $('final').hidden = false; header();
     const sum = st.results.reduce((a, r) => a + r.pts, 0);
     count($('finalScore'), sum);
     const share = sum / (party() * MAX_PTS);
-    $('moreNote').textContent = G() ? 'В «Глазомере» 12 уровней, по четыре каждой сложности. Числа в заданиях каждый раз новые.' : 'В игре 34 уровня: 12 лёгких, 12 средних и 10 сложных. Партия идёт двумя волнами: лёгкий, средний, сложный.';
+    const lvlCounts = (G()?GAUGE:EVENTS).reduce((a,e)=>(a[e.lvl]++,a),[0,0,0,0]);
+    $('moreNote').textContent = 'В разделе '+(G()?'«Глазомер» ':'«Вероятности» ')+(G()?GAUGE:EVENTS).length+' уровней: '+lvlCounts[1]+' лёгких, '+lvlCounts[2]+' средних и '+lvlCounts[3]+' сложных.'+(newOnly?' Вы играли с фильтром новых уровней.':' Каждая партия содержит две волны сложности.');
     $('rank').textContent = share >= .85 ? 'Глаз-алмаз' : share >= .625 ? 'Хорошее чутьё' : share >= .375 ? 'Интуиция иногда подводит' : 'Случайность победила';
+    // Optional profile based only on completed tasks; never framed as psychological diagnosis.
+    const groups = new Map();
+    st.results.forEach(r=>{if(!r.tag || !Number.isFinite(r.errVal) || (!r.g && !Object.hasOwn(r,'firstGuess')))return;let a=groups.get(r.tag)||[];a.push(r);groups.set(r.tag,a);});
+    const lines=$('insightLines');lines.replaceChildren();$('insights').hidden=groups.size===0;
+    groups.forEach((a,tag)=>{
+      const mean=a.reduce((t,r)=>t+r.errVal,0)/a.length;
+      const display=G()?('в среднем ×'+Math.exp(mean).toFixed(2).replace('.',',')+' от истинной величины'):(mean.toFixed(1).replace('.',',')+' процентных пункта в среднем');
+      const row=document.createElement('div');row.className='insight-row';
+      const left=document.createElement('span');left.textContent=tag+' · '+a.length+' '+plural(a.length,'задание','задания','заданий');
+      const right=document.createElement('strong');right.textContent=display;row.append(left,right);lines.appendChild(row);
+    });
+
     const tb = $('rows'); tb.textContent = '';
     st.results.forEach(r => {
       const tr = document.createElement('tr');
-      [[r.name, ''], [(LVL[r.lvl] || '').split(' ')[0], ''], [r.g ? r.guess : r.guess + '%', 'y'], [r.g ? r.exact : pc(r.exact * 100), ''], [nf(r.pts), 'p']].forEach(([t, c]) => { const td = document.createElement('td'); td.textContent = t; td.className = c; tr.appendChild(td); });
+      [[r.name, ''], [(LVL[r.lvl] || '').split(' ')[0], ''], [r.g ? r.guess : r.guess + '%', 'y'], [r.g ? r.exact : pc(r.exact * 100), ''], [nf(r.pts)+' очк.', 'p']].forEach(([t, c]) => { const td = document.createElement('td'); td.textContent = t; td.className = c; tr.appendChild(td); });
+      const level = (G()?GAUGE:EVENTS)[st.order[tb.children.length]];
+      const label = G() ? 'В реальности' : referenceLabel(level);
+      tr.children[2].dataset.label='Вы';
+      tr.children[3].dataset.label=label;
+      tr.children[3].setAttribute('title',label);
+      if (r.helperOpened) {
+        const note=document.createElement('small'); note.textContent=forecastNote(r);
+        tr.children[2].appendChild(note);
+      }
       tb.appendChild(tr);
     });
   }
 
-  $('guess').addEventListener('input', e => { if (phase === 'guess') setGuess(+e.target.value); else e.target.value = st.guess; });
+  $('guess').addEventListener('input', e => { if (phase === 'guess') { st.guessTouched = true; setGuess(+e.target.value); save(); } else e.target.value = st.guess; });
+  $('guess').addEventListener('pointerup', () => { if (phase === 'guess') { st.guessTouched = true; save(); } });
   addEventListener('resize', () => { if (phase === 'final' || !ev) return; fit($('youMark'), parseFloat($('youMark').style.left) || 0); if (!$('truthMark').hidden) fit($('truthMark'), parseFloat($('truthMark').style.left) || 0); if (phase !== 'run') draw(); });
-  $('runBtn').addEventListener('click', run);
-  $('skipBtn').addEventListener('click', () => { if (phase === 'run') skip = true; });
-  $('nextBtn').addEventListener('click', () => { if (phase !== 'result' || now() - shownAt < 350) return; st.round++; st.guess = G() ? 500 : 50; loadRound(); });
+  $('runBtn').addEventListener('click', () => { feedback(); run(); });
+  $('skipBtn').addEventListener('click', () => { if (phase === 'run') { skip = true; feedback(); } });
+  $('nextBtn').addEventListener('click', () => { if (phase !== 'result' || now() - shownAt < 350) return; st.round++; resetRound(st); feedback(); loadRound(); });
   const fresh = m => m === 'g' ? {mode: 'g', round: 0, results: [], guess: 500, order: deal(GAUGE, 'naglaz-gtiers')} : {mode: 'p', round: 0, results: [], guess: 50, order: deal()};
-  $('againBtn').addEventListener('click', () => { st = fresh(st.mode); loadRound(); });
-  $('modeP').addEventListener('click', () => { if (G()) { st = fresh('p'); loadRound(); } });
-  $('modeG').addEventListener('click', () => { if (!G()) { st = fresh('g'); loadRound(); } });
-
+  function replay(onlyNew) {
+    newOnly = onlyNew;
+    try { localStorage.setItem('naglaz-only-new-2026',onlyNew ? '1' : '0'); } catch(e) {}
+    st = fresh(st.mode); feedback(); loadRound();
+  }
+  $('againBtn').addEventListener('click', () => replay(false));
+  $('newOnlyBtn').addEventListener('click', () => replay(true));
+  async function switchMode(m) {
+    if (st.mode === m) return;
+    if (!await requestChoice('Сменить режим?', 'Текущая партия завершится. Её очки не перейдут в новый режим.', 'Сменить')) return;
+    st = fresh(m); feedback(); loadRound();
+  }
+  $('modeP').addEventListener('click', () => switchMode('p'));
+  $('modeG').addEventListener('click', () => switchMode('g'));
   function deal(list, key) {
-    list = list || EVENTS; key = key || 'naglaz-tiers';
+    list = list || EVENTS; key = (key || 'naglaz-tiers')+(newOnly?'-only-new-2026':'');
+    const validIndices=list.map((e,i)=>(!newOnly||e.new2026)?i:-1).filter(i=>i>=0);
     let q = {};
     try { q = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
     const order = [];
     PATTERN.forEach(l => {
-      let a = Array.isArray(q[l]) ? q[l].filter((i, n) => list[i] && list[i].lvl === l && !order.includes(i) && q[l].indexOf(i) === n) : [];
-      if (!a.length) a = shuffle(list.map((_, i) => i).filter(i => list[i].lvl === l && !order.includes(i)));
+      let a = Array.isArray(q[l]) ? q[l].filter((i, n) => list[i] && list[i].lvl === l && validIndices.includes(i) && !order.includes(i) && q[l].indexOf(i) === n) : [];
+      if (!a.length) a = shuffle(validIndices.filter(i => list[i].lvl === l && !order.includes(i)));
       order.push(a.shift()); q[l] = a;
     });
     try { localStorage.setItem(key, JSON.stringify(q)); } catch (e) {}
@@ -1695,41 +2531,19 @@ if (typeof document !== 'undefined') (function () {
   }
   window.__naglaz = () => G() && ev && S ? {name: ev.name, lvl: ev.lvl, lo: S.lo, hi: S.hi, tol: ev.tol, v: gval(st.guess), truth: S.truth, min: ev.min, max: ev.max, runMs: S.runMs} : null;
   function start(data) {
-    const ok = data && data.mode !== 'g' && Array.isArray(data.order) && data.order.length === PARTY && data.order.every(i => EVENTS[i]);
-    const res = ok && Array.isArray(data.results) ? data.results.slice(0, PARTY) : [];
-    st = data && data.mode === 'g' ? fresh('g') : {mode: 'p', round: res.length, results: res, guess: Number.isFinite(data && data.guess) ? data.guess : 50, order: ok ? data.order : deal()};
-    loadRound();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!raf || $('runBox').hidden) draw(); });
+    let persisted = null;
+    try { persisted = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch(e) {}
+    // Prioritize the current browser/Telegram session; hot-reload snapshots are only a fallback.
+    const saved = validSaved(persisted) ? persisted : validSaved(data) ? data : null;
+    st = saved ? {...saved} : fresh('p');
+    if (saved && G() && !Number.isInteger(st.seed)) st.guess = 500;
+    initTelegram(); loadRound();
+    if (document.fonts?.ready) document.fonts.ready.then(() => { if (phase !== 'run' && phase !== 'final') draw(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+    window.addEventListener('pagehide', save);
   }
-  window.claude?.hot?.snapshot?.(() => ({mode: st.mode, order: st.order, results: st.results.slice(0, st.round + ($('resultBox').hidden ? 0 : 1)), guess: st.guess}));
+  window.claude?.hot?.snapshot?.(() => st ? roundSnapshot(st.results.length) : {});
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-})();
-</script>
-<script>
-/* Telegram Mini App: корректно раскрывает игру, красит шапку под тему и вибрирует на результат.
-   Вне Telegram (обычный браузер) блок молча завершается — игра работает как обычно. */
-(function () {
-  var WA = window.Telegram && window.Telegram.WebApp;
-  if (!WA) return;
-  try {
-    WA.ready();
-    WA.expand();
-    WA.setHeaderColor('#0b1430');
-    WA.setBackgroundColor('#0b1430');
-  } catch (e) {}
-  function bump(kind) { try { WA.HapticFeedback.impactOccurred(kind); } catch (e) {} }
-  document.addEventListener('click', function (e) {
-    var id = e.target && e.target.id;
-    if (id === 'runBtn' || id === 'nextBtn' || id === 'againBtn') bump('light');
-  });
-  var prev = { result: true, final: true };
-  new MutationObserver(function () {
-    var r = document.getElementById('resultBox'), f = document.getElementById('final');
-    var rh = !r || r.hidden, fh = !f || f.hidden;
-    if (prev.result && !rh) bump('medium');
-    if (prev.final && !fh) bump('heavy');
-    prev.result = rh; prev.final = fh;
-  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
 </body>
