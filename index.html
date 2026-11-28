@@ -301,7 +301,7 @@ td small{display:block}
     <div class="bigscore"><b id="finalScore">0</b><span>из <span id="finalMax">12 000</span></span></div>
     <p class="rank" id="rank"></p>
     <div class="insights" id="insights" hidden><h2>Как сработала интуиция</h2><div id="insightLines"></div><p>В сводку входят задания с указанной темой и самостоятельной оценкой. При использовании помощника учитывается прогноз до его открытия.</p></div>
-    <p class="more" id="moreNote">В игре 34 уровня: 12 лёгких, 12 средних и 10 сложных. Партия идёт двумя волнами: лёгкий, средний, сложный.</p>
+    <p class="more" id="moreNote">В партии шесть уровней: две волны от лёгкого к сложному.</p>
     <div class="tablewrap"><table>
       <thead><tr><th>Событие</th><th>Сложность</th><th>Вы</th><th>Ориентир</th><th>Очки</th></tr></thead>
       <tbody id="rows"></tbody>
@@ -2017,6 +2017,232 @@ Object.assign(CALC_PLANS,{
  'Парадокс Симпсона':[{title:'Объединим выздоровевших и пациентов клиники А',parts:['(9 + 30)','÷','(10 + 100)'],extra:'×',compute:()=>39/110,note:'Доли из групп разного размера нельзя усреднять без весов.'}]
 });
 
+// Research puzzles. Each trial samples the mechanism described in its question.
+const autumnSources = {
+  beans: ['Ratio bias and health-state utilities', 'https://doi.org/10.1017/s1930297500002333'],
+  matching: ['Of matchers and maximizers · Cognitive Psychology', 'https://www.sciencedirect.com/science/article/pii/S0010028515000316'],
+  dice: ['Wolfram MathWorld · Efron’s Dice', 'https://mathworld.wolfram.com/EfronsDice.html'],
+  friends: ['Scott Feld (1991) · Why Your Friends Have More Friends Than You Do', 'https://doi.org/10.1086/229693'],
+  hospital: ['Toplak, West & Stanovich · Cognitive Reflection Test and heuristics', 'https://doi.org/10.3758/s13421-011-0104-1'],
+  cab: ['MIT · Heuristics and Biases, задача о такси', 'https://economics.mit.edu/sites/default/files/inline-files/123.18.09.v3.pdf'],
+  tests: ['University of Washington · Apriori and Post-Hoc Analyses', 'https://courses.washington.edu/psy524a/_book/apriori-and-post-hoc-comparisons.html'],
+  seats: ['Dartmouth · The Last Passenger Problem', 'https://chance.dartmouth.edu/chance_news/current_news/Resources/LastPassengerProblem.html'],
+  hiring: ['Thomas Ferguson · Who Solved the Secretary Problem?', 'https://www2.math.upenn.edu/~kazdan/210/LectureNotes/secretary/Sec.pdf'],
+  streak: ['Miller & Sanjurjo (2018) · Surprised by the Hot Hand Fallacy?', 'https://marketing.wharton.upenn.edu/wp-content/uploads/2018/11/Paper-Joshua-Miller.pdf'],
+  crt: ['Shane Frederick (2005) · Cognitive Reflection and Decision Making', 'https://doi.org/10.1257/089533005775196732'],
+  pizza: ['OpenStax · Area', 'https://openstax.org/books/contemporary-mathematics/pages/10-6-area'],
+  mirror: ['OpenStax · Images Formed by Plane Mirrors', 'https://openstax.org/books/university-physics-volume-3/pages/2-1-images-formed-by-plane-mirrors'],
+  fuel: ['Larrick & Soll (2008) · The MPG Illusion', 'https://pubmed.ncbi.nlm.nih.gov/18566271/'],
+  speed: ['Ola Svenson (2008) · Driving speed changes and subjective estimates of time savings', 'https://doi.org/10.1002/acp.1471'],
+  cube: ['Annenberg Learner · Mathematics Illuminated, Other Dimensions', 'https://www.learner.org/wp-content/uploads/2019/02/MathIlluminated_05_txt.pdf'],
+  sun: ['NASA HEAT · Pinhole Projector Math Extension', 'https://mynasadata.larc.nasa.gov/sites/default/files/2023-04/Pinhole%20Projector%20Math%20Extension%20508.pdf'],
+  wheel: ['Duke University · Vector Calculus, длина циклоиды', 'https://www2.stat.duke.edu/~sayan/informal/vcalc.pdf']
+};
+function chancePuzzle({name, key, lvl, tag, question, hint, fact, why, parts, extra, exact, trial, preview}) {
+  const [srcName,srcUrl] = autumnSources[key];
+  const calc = [why, parts.join(' ')+' ≈ '+(exact*100).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%.'];
+  EVENTS.push({
+    name,lvl,tag,question,hint,fact,why,srcName,srcUrl,exact,trial,calc,latest:true,slowMs:950,
+    init:tallyInit,commit:tallyCommit,
+    draw(g,state,current,progress) {
+      const r=current || state.last, show=r && (!current || progress>=.55);
+      sceneLabel(g,name,320,42,25);
+      sceneLabel(g,show ? r.caption : preview,320,125,21);
+      const color=show ? (r.hit ? C.hit : C.miss) : C.line;
+      g.strokeStyle=color; g.lineWidth=4; g.beginPath(); g.arc(320,210,39,-Math.PI/2,-Math.PI/2+TAU*(current ? Math.max(.02,progress) : 1)); g.stroke();
+      sceneLabel(g,show ? (r.hit ? '✓' : '×') : '?',320,210,32,color);
+      drawTally(g,state,'ОДИН КВАДРАТ — ОДНА ПОПЫТКА');
+    }
+  });
+  CALC_PLANS[name]=[{title:'Собери вероятность события',parts,extra,compute:()=>exact,note:why}];
+}
+chancePuzzle({
+  name:'Две чаши драже',key:'beans',lvl:1,tag:'Отношения и доли',
+  question:'В маленькой чаше 1 красное драже из 10. В большой — 9 из 100. Ты тянешь одно вслепую из большой. Каков шанс взять красное?',
+  hint:'Все драже в выбранной чаше равновероятны.',preview:'Малая: 1 из 10     Большая: 9 из 100',
+  why:'В большой чаше девять выигрышных драже на сто. Маленькая дала бы 10%, хотя красное драже там всего одно.',
+  fact:'В опытах с драже часть участников предпочитала большую чашу даже при меньшей доле выигрышных драже.',
+  parts:['9','÷','100'],extra:'10',exact:.09,
+  trial(){const hit=rnd(100)<9;return {hit,caption:hit?'Попалось красное драже':'Попалось белое драже'};}
+});
+chancePuzzle({
+  name:'Кубик из одних троек',key:'dice',lvl:1,tag:'Отношения и доли',
+  question:'У кубика А четыре грани с четвёркой и две с нулём. У Б на всех гранях тройка. Кубики честные. Каков шанс, что А выбросит больше?',
+  hint:'Каждая грань имеет один голос.',preview:'А: 0  0  4  4  4  4     Б: всегда 3',
+  why:'На четырёх из шести граней А стоит четвёрка, которая бьёт тройку.',
+  fact:'Это пара из набора Эфрона. Для четырёх кубиков можно составить цикл: каждый чаще выигрывает у следующего, включая последний против первого.',
+  parts:['4','÷','6'],extra:'3',exact:4/6,trial(){const a=rnd(6)<4?4:0;return {hit:a>3,caption:'Кубик А: '+a+'     Кубик Б: 3'};}
+});
+chancePuzzle({
+  name:'Знакомый из списка',key:'friends',lvl:1,tag:'Отбор наблюдений',
+  question:'У Нины пять друзей. Каждый дружит только с ней. Выбираем наугад одну из пяти дружеских пар, затем наугад одного человека из этой пары. Каков шанс выбрать Нину?',
+  hint:'В розыгрыше участвуют записи о парах.',preview:'Нина и пять друзей · пять пар',
+  why:'У пяти пар десять концов. Имя Нины встречается пять раз. При выборе из списка людей её шанс был бы всего 1/6.',
+  fact:'Скотт Фелд описал парадокс дружбы: люди с большим числом связей чаще встречаются в списках друзей. Здесь это видно на сети из шести человек.',
+  parts:['5','÷','10'],extra:'6',exact:.5,trial(){const friend=1+rnd(5),hit=rnd(2)===0;return {hit,caption:'Пара №'+friend+' · выбран'+(hit?'а Нина':' друг №'+friend)};}
+});
+chancePuzzle({
+  name:'Прогноз семью к трём',key:'matching',lvl:2,tag:'Стратегии прогноза',
+  question:'Лампа независимо вспыхивает синим в 70% случаев и белым в 30%. Игрок независимо выбирает прогноз в тех же пропорциях. Каков шанс угадать цвет?',
+  hint:'Совпадение возможно для обоих цветов.',preview:'Синий 70% · Белый 30%',
+  why:'Синий совпадёт с синим в 0,7² случаев, белый с белым — в 0,3². Вместе это 58%. Постоянный прогноз «синий» дал бы 70%.',
+  fact:'Такую стратегию называют probability matching. В экспериментах с повторяющимся выбором люди иногда воспроизводят частоты исходов.',
+  parts:['0,7²','+','0,3²'],extra:'×',exact:.58,trial(){const a=rnd(10)<7,b=rnd(10)<7;return {hit:a===b,caption:'Прогноз: '+(a?'синий':'белый')+' · вспышка: '+(b?'синяя':'белая')};}
+});
+chancePuzzle({
+  name:'День в маленьком роддоме',key:'hospital',lvl:2,tag:'Размер выборки',
+  question:'В модельном роддоме за день родились четверо детей. Для каждого независимо шанс рождения мальчика равен ½. Каков шанс, что мальчиков будет не меньше трёх?',
+  hint:'Учитывай разные порядки рождений.',preview:'Четыре рождения за день',
+  why:'Из 16 последовательностей четыре содержат ровно трёх мальчиков, одна — четырёх. Подходят пять.',
+  fact:'В классической задаче Тверски и Канемана сравнивались роддома разного размера. В меньшей выборке доли сильнее колеблются. Здесь размер уменьшен до четырёх для ручного подсчёта.',
+  parts:['(4 + 1)','÷','16'],extra:'8',exact:5/16,trial(){const a=Array.from({length:4},()=>rnd(2));return {hit:a.reduce((x,y)=>x+y)>=3,caption:a.map(x=>x?'М':'Д').join('     ')};}
+});
+chancePuzzle({
+  name:'Последнее место в самолёте',key:'seats',lvl:2,tag:'Условная вероятность',
+  question:'В самолёте 12 мест. Первый пассажир выбирает случайное. Каждый следующий занимает своё, а если оно занято — случайное свободное. Каков шанс, что последний сядет на своё?',
+  hint:'Следи за местами первого и последнего пассажиров.',preview:'12 пассажиров · 12 мест',
+  why:'Как только кто-то случайно займёт место №1, цепочка пересадок закончится благополучно. Если первым займут №12, последний потеряет место. Пока оба места свободны, они симметричны.',
+  fact:'В разборе Dartmouth участвуют сто пассажиров. Та же симметрия действует для любого числа пассажиров от двух.',
+  parts:['1','÷','2'],extra:'12',exact:.5,trial(){const free=Array.from({length:12},(_,i)=>i);let seat;for(let i=0;i<12;i++){const own=free.indexOf(i);seat=free.splice(i>0&&own>=0?own:rnd(free.length),1)[0];}return {hit:seat===11,caption:'Последний пассажир занял место №'+(seat+1)};}
+});
+chancePuzzle({
+  name:'Двадцать экспериментов',key:'tests',lvl:2,tag:'Серии событий',
+  question:'В двадцати независимых экспериментах реального эффекта нет. Каждый тест даёт ложную тревогу с вероятностью 5%. Каков шанс получить хотя бы одну тревогу?',
+  hint:'Удобно сначала найти шанс двадцати спокойных результатов.',preview:'20 независимых тестов · порог 5%',
+  why:'Шанс пройти все двадцать проверок без тревоги равен 0,95²⁰. Остальные серии содержат хотя бы одну.',
+  fact:'Это вероятность хотя бы одной ошибки первого рода в семействе тестов. Независимость проверок здесь задана условием.',
+  parts:['1','−','0,95²⁰'],extra:'0,05²⁰',exact:1-.95**20,trial(){let count=0;for(let i=0;i<20;i++)if(rnd(20)===0)count++;return {hit:count>0,caption:'Ложных тревог в серии: '+count};}
+});
+chancePuzzle({
+  name:'Цвет ночного такси',key:'cab',lvl:3,tag:'Условная вероятность',
+  question:'Из всех поездок 15% выполняют синие такси, остальные — зелёные. Свидетель верно называет каждый цвет в 80% случаев. Он сказал «синее». Каков шанс, что машина синяя?',
+  hint:'В симуляцию попадают только сообщения «синее».',preview:'Синие поездки: 15% · точность: 80%',
+  why:'На 100 поездок ожидаются 12 верных сообщений о синем такси и 17 ложных. Среди всех таких сообщений доля верных равна 12/29.',
+  fact:'В задаче о такси долю машин каждого цвета легко упустить, сосредоточившись на точности свидетеля.',
+  parts:['12','÷','(12 + 17)'],extra:'0,8',exact:12/29,trial(){for(;;){const blue=rnd(100)<15,correct=rnd(5)<4;if(blue===correct)return {hit:blue,caption:'Сказал «синее» · такси '+(blue?'синее':'зелёное')};}}
+});
+chancePuzzle({
+  name:'Три собеседования',key:'hiring',lvl:3,tag:'Стратегии прогноза',
+  question:'Три кандидата разной силы идут в случайном порядке. Первого пропускаем. Берём второго, если он сильнее первого, иначе третьего. Каков шанс выбрать сильнейшего?',
+  hint:'Возвращаться к предыдущему кандидату нельзя.',preview:'Три кандидата · один выбор',
+  why:'Из шести порядков стратегия выигрывает в трёх. Если лучший второй, берём его всегда. Если лучший третий, выигрываем лишь когда первый сильнее второго.',
+  fact:'Это миниатюра задачи оптимальной остановки, историю которой разобрал Томас Фергюсон. Знаменитое правило 1/e относится к большому числу кандидатов.',
+  parts:['3','÷','6'],extra:'1/e',exact:.5,trial(){const a=shuffle([1,2,3]),v=a[1]>a[0]?a[1]:a[2];return {hit:v===3,caption:'Баллы: '+a.join(' · ')+'     Выбран: '+v};}
+});
+chancePuzzle({
+  name:'Монета после орла',key:'streak',lvl:3,tag:'Отбор наблюдений',
+  question:'Трижды бросаем честную монету. Выбираем наугад бросок, перед которым выпал орёл. Если выбирать не из чего, повторяем серию. Каков шанс увидеть орла в выбранном броске?',
+  hint:'Сначала выбирается подходящая серия, затем позиция внутри неё.',preview:'Три броска · выбор позиции после орла',
+  why:'Подходят шесть серий: ООО, ООР, ОРО, ОРР, РОО, РОР. Их шансы успеха соответственно 1, ½, 0, 0, 1, 0. Среднее равно 5/12.',
+  fact:'Миллер и Санхурхо показали, как отбор позиций в короткой серии смещает оценку «горячей руки». Будущий независимый бросок по-прежнему даёт орла с шансом ½.',
+  parts:['(1 + ½ + 1)','÷','6'],extra:'8',exact:5/12,trial(){for(;;){const a=Array.from({length:3},()=>rnd(2));const positions=[1,2].filter(i=>a[i-1]);if(positions.length){const i=positions[rnd(positions.length)];return {hit:!!a[i],caption:a.map((v,j)=>j===i?'['+(v?'О':'Р')+']':v?'О':'Р').join('    ')};}}}
+});
+
+// The scene shows the givens first, then animates the construction used in the solution.
+function gaugePuzzle({name,key,lvl,unit,digits=0,min,max,step=1,tag,variants,answer,question,hint,why,fact,calc,diagram}) {
+  const [srcName,srcUrl]=autumnSources[key];
+  const fmt=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:digits})+' '+unit;
+  GAUGE.push({name,lvl,tag,min,max,step,tol:.025,latest:true,fmt,hint,why,fact,srcName,srcUrl,
+    question:s=>question(s.x),calc:s=>[calc(s.x), 'Ответ: '+s.truth+'.'],
+    init(s){s.x=pick(variants);s.lo=s.hi=answer(s.x);s.truth=fmt(s.lo);s.runMs=2200;},
+    draw(g,s,phase,ms,guess){
+      const t=phase==='result'?1:phase==='run'?clamp01(ms/s.runMs):0;
+      g.save();sceneLabel(g,name,320,42,26);diagram(g,s.x,t);
+      sceneLabel(g,'Ваш прогноз: '+fmt(guess),320,394,21,C.you);
+      if(t>=1)sceneLabel(g,'Ответ: '+s.truth,320,439,24,C.hit);g.restore();
+    }
+  });
+}
+function puzzleLine(g,x,y,u,v,color=C.line,width=3){
+  g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+}
+function puzzleDisk(g,x,y,r,color){
+  g.beginPath();g.fillStyle=color;g.arc(x,y,r,0,TAU);g.fill();
+}
+gaugePuzzle({
+  name:'Бита и мяч',key:'crt',lvl:1,tag:'Когнитивная рефлексия',unit:'₽',min:1,max:100,variants:[110,130,150,170],
+  answer:x=>(x-100)/2,question:x=>'Бита и мяч вместе стоят '+x+' ₽. Бита на 100 ₽ дороже мяча. Сколько стоит мяч?',
+  hint:'После ответа можно проверить обе цены по чеку.',why:'После вычитания разницы остаются две одинаковые цены мяча.',
+  fact:'В тесте когнитивной рефлексии Фредерика эта задача предлагалась в долларах. Быстрый ответ часто получается, если вычесть разницу и сразу остановиться.',
+  calc:x=>'Цена мяча = ('+x+' − 100) / 2. Бита стоит '+((x-100)/2+100)+' ₽.',
+  diagram(g,x,t){puzzleLine(g,160,260,297,140,'#ce9965',24);puzzleDisk(g,422,211,40,C.ink);
+    sceneLabel(g,'Чек: '+x+' ₽',320,315,24);if(t>.55)sceneLabel(g,'Цена мяча + цена мяча + 100 ₽',320,100,19,C.hit);}
+});
+gaugePuzzle({
+  name:'Мастерская штампов',key:'crt',lvl:1,tag:'Когнитивная рефлексия',unit:'мин',min:1,max:60,variants:[4,5,6,8],
+  answer:x=>x,question:x=>'Пять одинаковых станков делают пять деталей за '+x+' минут. Сколько минут понадобится двадцати таким станкам для двадцати деталей? Все стартуют одновременно.',
+  hint:'У каждого станка своя заготовка.',why:'Один станок делает одну деталь за полный цикл. Двадцать станков одновременно заканчивают двадцать деталей за тот же цикл.',
+  fact:'В классической задаче Фредерика о машинах меняются одновременно и число машин, и число изделий.',
+  calc:x=>'20 деталей / 20 станков = 1 деталь на станок. Один цикл длится '+x+' мин.',
+  diagram(g,x,t){for(let i=0;i<20;i++){const a=80+(i%10)*53,b=165+65*Math.floor(i/10);g.fillStyle=C.miss;g.fillRect(a,b,37,27);g.fillStyle=C.hit;g.fillRect(a,b+32,37*t,7);}sceneLabel(g,'20 параллельных рабочих мест',320,315,22);}
+});
+gaugePuzzle({
+  name:'Кувшинки на пруду',key:'crt',lvl:1,tag:'Когнитивная рефлексия',unit:'сут.',min:1,max:60,variants:[30,36,42,48],
+  answer:x=>x-1,question:x=>'Площадь листьев кувшинок удваивается каждые сутки. На '+x+'-й день они впервые покрыли ровно весь пруд. На какой день была покрыта половина?',
+  hint:'Сравни два соседних дня.',why:'От половины площади до всей поверхности нужен ровно один цикл удвоения.',
+  fact:'Пруд с кувшинками — третья задача исходного теста когнитивной рефлексии. В игре меняется день полного покрытия.',
+  calc:x=>'Один шаг назад: 100% / 2 = 50%. День '+x+' − 1 = '+(x-1)+'.',
+  diagram(g,x,t){g.fillStyle='#315e80';g.fillRect(90,145,460,140);g.fillStyle='#63b698';g.fillRect(90,145,460*(1-t/2),140);sceneLabel(g,t>.95?'За сутки до полного покрытия':'День '+x+' · весь пруд покрыт',320,326,22);}
+});
+gaugePuzzle({
+  name:'Пицца на двоих',key:'pizza',lvl:2,tag:'Масштаб и геометрия',unit:'%',min:10,max:200,variants:[20,24,28],
+  answer:()=>125,question:x=>'Диаметры двух круглых пицц — '+x+' и '+(x*1.5)+' см. Толщина одинаковая. На сколько процентов площадь большой больше площади маленькой?',
+  hint:'За 100% примем площадь маленькой пиццы.',why:'Масштаб 1,5 по каждой из двух осей даёт 2,25 исходной площади. Прибавка составляет 1,25 исходной площади.',
+  fact:'Формула площади круга позволяет сравнить пиццы без вычисления числа π: в отношении площадей оно сокращается.',
+  calc:x=>'('+x*1.5+' / '+x+')² = 2,25. Прирост = (2,25 − 1) × 100% = 125%.',
+  diagram(g,x,t){for(const [cx,r] of [[174,64],[435,96]]){puzzleDisk(g,cx,211,r,'#d59a58');puzzleDisk(g,cx,211,r*.9,'#b8614b');puzzleLine(g,cx-r,211,cx+r,211,C.ink,2);}sceneLabel(g,x+' см',174,329,22);sceneLabel(g,(1.5*x)+' см',435,329,22);if(t>.6)sceneLabel(g,'1,5 × 1,5',320,84,22,C.hit);}
+});
+gaugePuzzle({
+  name:'Зеркало в прихожей',key:'mirror',lvl:2,tag:'Масштаб и геометрия',unit:'см',min:20,max:200,variants:[160,168,176,184],
+  answer:x=>x/2,question:x=>'Рост человека '+x+' см. Какой минимальной высоты достаточно вертикальному плоскому зеркалу, чтобы увидеть себя от макушки до пяток? Зеркало можно повесить на нужной высоте.',
+  hint:'Человек стоит прямо перед зеркалом. Рассматриваем лучи от стоп и макушки к глазам.',why:'Точки отражения лежат посередине по высоте между глазами и каждым из двух концов тела. Разность высот этих точек равна половине роста.',
+  fact:'Если отойти от плоского зеркала, нужная высота зеркала в этой модели останется прежней.',
+  calc:x=>'Минимальная высота = рост / 2 = '+x+' / 2 см.',
+  diagram(g,x,t){standFig(g,170,335,220,C.ink);puzzleLine(g,460,92,460,340,C.line);sceneLabel(g,x+' см',100,226,20);
+    if(t>0){for(const y of [115,335]){const mid=(y+142)/2;puzzleLine(g,170,y,460,mid,C.hit);puzzleLine(g,460,mid,170,142,C.hit);}puzzleLine(g,460,128.5,460,238.5,C.you,9);}}
+});
+gaugePuzzle({
+  name:'Минуты на дороге',key:'speed',lvl:2,tag:'Скорость и расход',unit:'мин',min:1,max:45,variants:[24,36,48],
+  answer:x=>x/2,question:x=>'Поездка длиной '+x+' км проходит без остановок. Сколько минут сэкономит увеличение постоянной скорости с 40 до 60 км/ч?',
+  hint:'Сравни две поездки по одному маршруту.',why:'На каждый километр при 40 км/ч уходит 1,5 минуты, при 60 км/ч — одна минута.',
+  fact:'Ола Свенсон изучал, как водители оценивают экономию времени. Одинаковая прибавка скорости даёт разный выигрыш при разных исходных скоростях.',
+  calc:x=>'При 40 км/ч: '+x*1.5+' мин. При 60 км/ч: '+x+' мин. Разница: '+x/2+' мин.',
+  diagram(g,x,t){for(const [i,v] of [40,60].entries()){const y=165+i*91;puzzleLine(g,150,y,554,y);puzzleDisk(g,150+395*t*v/60,y,12,i?C.hit:C.miss);sceneLabel(g,v+' км/ч',91,y,19);}sceneLabel(g,'Длина маршрута: '+x+' км',320,330,22);}
+});
+gaugePuzzle({
+  name:'Ловушка километров на литр',key:'fuel',lvl:3,tag:'Скорость и расход',unit:'л',min:1,max:100,variants:[400,600,800],
+  answer:x=>x/20,question:x=>'Старая машина проезжает 10 км на литре, новая — 20 км на литре. Сколько литров сэкономит новая за '+x+' км?',
+  hint:'Пробег у обеих машин одинаковый.',why:'При фиксированном пробеге литры равны расстоянию, делённому на километры на литр.',
+  fact:'Ларрик и Солл исследовали ту же ловушку в милях на галлон. Показатель «литры на 100 км» делает экономию непосредственно сравнимой.',
+  calc:x=>'Старая: '+x+'/10 = '+x/10+' л. Новая: '+x+'/20 = '+x/20+' л. Вычти второй расход из первого.',
+  diagram(g,x,t){for(const [i,k] of [10,20].entries()){const y=150+i*85;sceneLabel(g,k+' км/л',115,y,22);g.strokeStyle=C.line;g.strokeRect(210,y-18,320,36);g.fillStyle=i?C.hit:C.miss;g.fillRect(210,y-18,320*t*10/k,36);}sceneLabel(g,'Пробег: '+x+' км',320,324,22);}
+});
+gaugePuzzle({
+  name:'Куб из того же металла',key:'cube',lvl:2,tag:'Масштаб и геометрия',unit:'г',min:10,max:2000,variants:[40,60,80,100],
+  answer:x=>8*x,question:x=>'Сплошной металлический куб весит '+x+' г. Из того же металла сделали куб с вдвое большим ребром. Сколько граммов он весит?',
+  hint:'Плотность металла одинакова у обоих кубов.',why:'Увеличиваются длина, ширина и высота. В большой куб помещаются два слоя по четыре маленьких куба.',
+  fact:'При одинаковой плотности масса подобных тел растёт как куб линейного масштаба.',
+  calc:x=>'Объём возрастает в 2³ = 8 раз. Масса = '+x+' × 8 г.',
+  diagram(g,x,t){for(const [a,b,z] of [[125,208,50],[359,171,100]]){const d=z*.35;g.strokeStyle=C.ink;g.strokeRect(a,b,z,z);g.strokeRect(a+d,b-d,z,z);for(const [dx,dy] of [[0,0],[z,0],[0,z],[z,z]])puzzleLine(g,a+dx,b+dy,a+d+dx,b-d+dy);if(t>.5&&z===100){puzzleLine(g,a,b+50,a+100,b+50,C.hit);puzzleLine(g,a+50,b,a+50,b+100,C.hit);}}sceneLabel(g,x+' г',154,327,22);sceneLabel(g,'ребро ×2',420,327,22);}
+});
+gaugePuzzle({
+  name:'Солнце в камере-обскуре',key:'sun',lvl:3,tag:'Масштаб и геометрия',unit:'мм',digits:1,min:1,max:100,step:.1,variants:[2,3,4],
+  answer:x=>9.3*x,question:x=>'В камере-обскуре экран находится в '+x+' м от малого отверстия. Диаметр Солнца равен 0,0093 расстояния до него. Какого диаметра будет изображение Солнца на экране, в миллиметрах?',
+  hint:'Изображение уже спроецировано на экран. Используй подобие треугольников.',why:'Отношение диаметра светового диска к расстоянию до отверстия равно заданному отношению для Солнца.',
+  fact:'В учебном опыте NASA это соотношение используют в обратную сторону: измеряют проекцию и оценивают диаметр Солнца.',
+  calc:x=>'Расстояние до экрана = '+x*1000+' мм. Диаметр диска = '+x*1000+' × 0,0093 мм.',
+  diagram(g,x,t){puzzleLine(g,186,116,186,199);puzzleLine(g,186,207,186,288);puzzleLine(g,510,100,510,309,C.ink,5);for(const dir of [-1,1]){puzzleLine(g,59,203-dir*15,186,203,C.hit);puzzleLine(g,186,203,510,203+dir*39,C.hit);}if(t>.5)puzzleLine(g,510,164,510,242,C.you,8);sceneLabel(g,'Схема · экран в '+x+' м',320,332,21);}
+});
+gaugePuzzle({
+  name:'След метки на колесе',key:'wheel',lvl:3,tag:'Масштаб и геометрия',unit:'см',min:20,max:400,variants:[15,20,25,30],
+  answer:x=>8*x,question:x=>'Колесо радиусом '+x+' см катится по прямой без проскальзывания. Точка на ободе стартует у земли. Какой путь относительно земли она пройдёт за один полный оборот?',
+  hint:'Путь самой метки можно увидеть при запуске.',why:'Метка чертит арку циклоиды. Длина одной арки равна восьми радиусам, тогда как центр проходит 2π радиусов.',
+  fact:'У земли скорость метки на мгновение равна нулю. Наверху она вдвое больше скорости центра.',
+  calc:x=>'Для угла θ скорость вдоль кривой на единицу угла равна 2R·sin(θ/2). Интеграл от 0 до 2π равен 8R. Здесь 8 × '+x+' см.',
+  diagram(g,x,t){const r=57,a=t*TAU,cx=107+r*a,cy=249;const xy=u=>[107+r*(u-Math.sin(u)),cy+r*Math.cos(u)];puzzleLine(g,43,cy+r,595,cy+r);
+    g.strokeStyle=C.miss;g.lineWidth=4;g.beginPath();g.arc(cx,cy,r,0,TAU);g.stroke();g.strokeStyle=C.hit;g.beginPath();g.moveTo(...xy(0));for(let i=1;i<=80;i++)g.lineTo(...xy(a*i/80));g.stroke();const [px,py]=xy(a);puzzleLine(g,cx,cy,px,py,C.ink);puzzleDisk(g,px,py,7,C.you);sceneLabel(g,'Радиус: '+x+' см',320,342,21);}
+});
+
 if (typeof document !== 'undefined') (function () {
   const $ = id => document.getElementById(id);
   const cv = $('cv'), g = cv.getContext('2d');
@@ -2516,8 +2742,8 @@ if (typeof document !== 'undefined') (function () {
   $('modeP').addEventListener('click', () => switchMode('p'));
   $('modeG').addEventListener('click', () => switchMode('g'));
   function deal(list, key) {
-    list = list || EVENTS; key = (key || 'naglaz-tiers')+(newOnly?'-only-new-2026':'');
-    const validIndices=list.map((e,i)=>(!newOnly||e.new2026)?i:-1).filter(i=>i>=0);
+    list = list || EVENTS; key = (key || 'naglaz-tiers')+'-r20'+(newOnly?'-only-release-20':'');
+    const validIndices=list.map((e,i)=>(!newOnly||e.latest)?i:-1).filter(i=>i>=0);
     let q = {};
     try { q = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
     const order = [];
